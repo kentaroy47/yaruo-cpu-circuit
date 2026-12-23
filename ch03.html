@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第3章：レジスタファイル・6T / 8T SRAM マクロ・クロック分配網 | やる夫で学ぶ CPU 回路</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VQHZ99LZFJ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VQHZ99LZFJ');
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --yaruo-bg: #fffbeb;
+      --yaruo-border: #f59e0b;
+      --yaruo-badge: #b45309;
+      --yaranaio-bg: #eef2ff;
+      --yaranaio-border: #4f46e5;
+      --yaranaio-badge: #3730a3;
+      --nagato-bg: #f5f3ff;
+      --nagato-border: #8b5cf6;
+      --nagato-badge: #6d28d9;
+      --dekiruo-bg: #ecfdf5;
+      --dekiruo-border: #10b981;
+      --dekiruo-badge: #047857;
+      --haruhi-bg: #fff1f2;
+      --haruhi-border: #f43f5e;
+      --haruhi-badge: #be123c;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --inline-code-bg: #e2e8f0;
+      --inline-code-fg: #b91c1c;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --yaruo-bg: #292013;
+      --yaruo-border: #d97706;
+      --yaruo-badge: #fbbf24;
+      --yaranaio-bg: #171d36;
+      --yaranaio-border: #6366f1;
+      --yaranaio-badge: #a5b4fc;
+      --nagato-bg: #1f1735;
+      --nagato-border: #8b5cf6;
+      --nagato-badge: #c4b5fd;
+      --dekiruo-bg: #0e241d;
+      --dekiruo-border: #10b981;
+      --dekiruo-badge: #6ee7b7;
+      --haruhi-bg: #2b1319;
+      --haruhi-border: #f43f5e;
+      --haruhi-badge: #fda4af;
+      --code-bg: #020617;
+      --code-fg: #e2e8f0;
+      --inline-code-bg: #1e293b;
+      --inline-code-fg: #fca5a5;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.78;
+      font-size: 15.5px;
+    }
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981);
+      z-index: 1000; transition: width 0.08s linear;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 500;
+      height: 54px; padding: 0 18px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-link {
+      display: flex; align-items: center; gap: 9px;
+      text-decoration: none; color: var(--text); min-width: 0;
+    }
+    .brand-link:hover { text-decoration: none; opacity: 0.88; }
+    .brand {
+      font-weight: 800; font-size: 14.5px; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .edition-pill {
+      font-size: 10.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 999px;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+      white-space: nowrap;
+    }
+    [data-theme="dark"] .edition-pill { background: #052e16; color: #86efac; border-color: #166534; }
+    .topbar-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5.5px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .btn-primary:hover { opacity: 0.92; color: #fff; }
+    #menu-toggle { display: none; }
+
+    .layout {
+      max-width: 1380px; margin: 0 auto;
+      display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px;
+      padding: 24px 24px 80px;
+    }
+    .sidebar {
+      position: sticky; top: 74px; max-height: calc(100vh - 94px);
+      overflow-y: auto; padding: 16px 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; box-shadow: var(--shadow);
+    }
+    .sidebar-title {
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); margin: 0 0 8px 8px;
+    }
+    .sidebar-sep { border: none; border-top: 1px solid var(--border); margin: 10px 4px; }
+    .toc-link {
+      display: block; padding: 6px 10px; margin: 2px 0;
+      border-radius: 8px; text-decoration: none;
+      color: var(--text-muted); font-size: 12.6px; line-height: 1.4;
+      border-left: 3px solid transparent; transition: all 0.15s;
+    }
+    .toc-link:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+    .toc-link.active {
+      background: var(--accent-soft); color: var(--accent);
+      border-left-color: var(--accent); font-weight: 700;
+    }
+
+    .content {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 34px 44px 52px;
+      box-shadow: var(--shadow); min-width: 0;
+    }
+    .breadcrumb {
+      font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .doc-title {
+      font-size: 27px; line-height: 1.3; margin: 0 0 8px;
+      background: linear-gradient(120deg, #1d4ed8, #0f766e);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    [data-theme="dark"] .doc-title {
+      background: linear-gradient(120deg, #60a5fa, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .doc-subtitle { font-size: 15px; color: var(--text-muted); font-weight: 600; margin: 0 0 22px; }
+    .chapter-h2 {
+      font-size: 23px; margin: 6px 0 8px; padding-bottom: 8px;
+      border-bottom: 2px solid var(--accent); scroll-margin-top: 72px;
+    }
+    .all-page .chapter-h2 { margin-top: 42px; }
+    .chapter-tagline {
+      font-size: 14px; font-weight: 700; color: var(--accent);
+      margin: -2px 0 18px;
+    }
+    .chapter-h3 { font-size: 17.5px; margin: 28px 0 10px; color: var(--text); }
+    .section-divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+    .md-p { margin: 12px 0; }
+    .md-list { margin: 10px 0 16px; padding-left: 24px; }
+    .md-list li { margin: 6px 0; }
+    .md-list ul { margin: 6px 0; padding-left: 20px; }
+    code {
+      background: var(--inline-code-bg); color: var(--inline-code-fg);
+      padding: 1.5px 5.5px; border-radius: 5px; font-size: 0.89em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Cover Cast & Chapter Cards */
+    .cast-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin: 18px 0 24px;
+    }
+    .cast-card {
+      padding: 13px 15px;
+      border-radius: 12px; border: 1px solid var(--border);
+    }
+    .cast-card.yaruo { background: var(--yaruo-bg); border-color: var(--yaruo-border); }
+    .cast-card.yaranaio { background: var(--yaranaio-bg); border-color: var(--yaranaio-border); }
+    .cast-card.nagato { background: var(--nagato-bg); border-color: var(--nagato-border); }
+    .cast-card.dekiruo { background: var(--dekiruo-bg); border-color: var(--dekiruo-border); }
+    .cast-card.haruhi { background: var(--haruhi-bg); border-color: var(--haruhi-border); }
+    .cast-title { font-weight: 800; font-size: 13.8px; margin-bottom: 4px; }
+    .cast-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+
+    .hero-actions {
+      display: flex; gap: 12px; flex-wrap: wrap; margin: 18px 0 26px;
+    }
+    .hero-actions .btn { padding: 10px 18px; font-size: 14px; border-radius: 10px; }
+
+    .chap-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px; margin: 16px 0 24px;
+    }
+    .chap-card {
+      display: block; padding: 16px 18px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: all 0.16s ease;
+    }
+    .chap-card:hover {
+      border-color: var(--accent); transform: translateY(-2px);
+      box-shadow: var(--shadow); text-decoration: none;
+    }
+    .chap-num {
+      font-size: 11px; font-weight: 800; color: var(--accent);
+      letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;
+    }
+    .chap-name { font-size: 14.5px; font-weight: 800; line-height: 1.4; margin-bottom: 6px; }
+    .chap-sub { font-size: 12.2px; color: var(--text-muted); line-height: 1.5; }
+
+    /* Prev / Next Chapter Footer */
+    .pager {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px;
+      margin-top: 42px; padding-top: 24px; border-top: 1px solid var(--border);
+      align-items: stretch;
+    }
+    .pager-card {
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 13px 16px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: all 0.15s;
+    }
+    .pager-card:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .pager-next { text-align: right; }
+    .pager-home { align-items: center; padding: 13px 18px; font-weight: 700; font-size: 13px; }
+    .pager-dir { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 3px; }
+    .pager-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+
+    /* Speech Cards: 5-character Yaruo-thread style */
+    .dialogue {
+      margin: 12px 0; border-radius: 11px; padding: 11px 16px;
+      border-left: 4px solid; box-shadow: 0 1px 8px rgba(0,0,0,0.03);
+    }
+    .dialogue-yaruo { background: var(--yaruo-bg); border-color: var(--yaruo-border); }
+    .dialogue-yaranaio { background: var(--yaranaio-bg); border-color: var(--yaranaio-border); }
+    .dialogue-nagato { background: var(--nagato-bg); border-color: var(--nagato-border); }
+    .dialogue-dekiruo { background: var(--dekiruo-bg); border-color: var(--dekiruo-border); }
+    .dialogue-haruhi { background: var(--haruhi-bg); border-color: var(--haruhi-border); }
+    .dlg-avatar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .dlg-kaomoji {
+      font-family: "MS PGothic", "ＭＳ Ｐゴシック", ui-monospace, Menlo, Consolas, monospace;
+      font-weight: 700; font-size: 13px; padding: 1px 7px;
+      border-radius: 6px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .dlg-name { font-size: 12.5px; font-weight: 800; }
+    .dialogue-yaruo .dlg-name { color: var(--yaruo-badge); }
+    .dialogue-yaranaio .dlg-name { color: var(--yaranaio-badge); }
+    .dialogue-nagato .dlg-name { color: var(--nagato-badge); }
+    .dialogue-dekiruo .dlg-name { color: var(--dekiruo-badge); }
+    .dialogue-haruhi .dlg-name { color: var(--haruhi-badge); }
+    .dlg-bubble { font-size: 15px; line-height: 1.72; }
+
+    .callout {
+      margin: 18px 0; padding: 14px 18px; border-radius: 10px;
+      border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .callout-badge {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--accent); margin-bottom: 6px;
+    }
+    .callout-tip { border-left-color: #0d9488; background: #f0fdfa; }
+    .callout-tip .callout-badge { color: #0f766e; }
+    [data-theme="dark"] .callout-tip { background: #042f2e; border-left-color: #2dd4bf; }
+    [data-theme="dark"] .callout-tip .callout-badge { color: #5eead4; }
+
+    .diagram-pre {
+      background: var(--code-bg); color: var(--code-fg);
+      padding: 16px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 12.5px; line-height: 1.5; margin: 16px 0;
+    }
+    .diagram-pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .mermaid-card {
+      background: #ffffff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin: 20px 0; overflow-x: auto; text-align: center;
+    }
+
+    .math-display {
+      overflow-x: auto; padding: 12px 16px; margin: 16px 0;
+      background: var(--surface-2); border-radius: 10px; text-align: center;
+    }
+    .katex { font-size: 1.04em; }
+
+    .fig-card {
+      margin: 24px 0; padding: 14px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .fig-img-wrap {
+      position: relative; cursor: zoom-in; background: #ffffff;
+      border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+    .fig-img-wrap img {
+      max-width: 100%; height: auto; display: block; margin: 0 auto;
+      transition: transform 0.2s ease;
+    }
+    .fig-img-wrap:hover img { transform: scale(1.008); }
+    .zoom-hint {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(15, 23, 42, 0.78); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .fig-img-wrap:hover .zoom-hint { opacity: 1; }
+    .fig-card figcaption {
+      margin-top: 10px; font-size: 13px; color: var(--text-muted); line-height: 1.65;
+    }
+
+    .table-wrap { overflow-x: auto; margin: 18px 0; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { background: var(--surface-2); font-weight: 700; padding: 10px 12px; border-bottom: 2px solid var(--border); }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    .drill-details {
+      margin: 8px 0 22px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface-2); overflow: hidden;
+    }
+    .drill-details summary {
+      padding: 10px 16px; cursor: pointer; font-weight: 700; font-size: 13.5px;
+      background: var(--accent-soft); color: var(--accent); user-select: none;
+    }
+    .drill-details summary:hover { opacity: 0.9; }
+    .drill-body { padding: 12px 18px 14px; background: var(--surface); border-top: 1px solid var(--border); }
+
+    /* Interactive Toggleable Demo Cards */
+    .demo-card {
+      margin: 22px 0; border: 1.5px solid var(--accent); border-radius: 12px;
+      background: var(--surface); overflow: hidden; box-shadow: var(--shadow);
+    }
+    .demo-card summary {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 12px 16px; cursor: pointer; user-select: none; list-style: none;
+      background: var(--accent-soft); transition: filter 0.15s;
+    }
+    .demo-card summary::-webkit-details-marker { display: none; }
+    .demo-card summary:hover { filter: brightness(0.97); }
+    .demo-badge {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #ffffff;
+      flex-shrink: 0;
+    }
+    .demo-title { font-weight: 800; font-size: 14.5px; color: var(--text); flex: 1; min-width: 180px; }
+    .demo-cta {
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--accent);
+      background: var(--surface); flex-shrink: 0;
+    }
+    .demo-body { padding: 14px 16px 16px; border-top: 1px solid var(--border); background: var(--surface); }
+    .demo-hint {
+      margin: 0 0 12px; font-size: 13px; color: var(--text-muted);
+      background: var(--surface-2); padding: 8px 12px; border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+    .demo-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .demo-group {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 5px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .demo-group-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-right: 2px; }
+    .demo-btn {
+      font-family: inherit; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .demo-btn:hover { border-color: var(--accent); }
+    .demo-btn.is-active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .demo-btn.is-danger { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+    .demo-btn.is-success { background: #15803d; color: #ffffff; border-color: #15803d; }
+    .demo-slider-wrap {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .demo-slider-wrap input[type="range"] { width: 125px; accent-color: var(--accent); cursor: pointer; }
+    .demo-val {
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 800;
+      color: var(--accent); min-width: 58px; text-align: right;
+    }
+    .demo-bit-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .demo-bit-btn {
+      width: 38px; height: 40px; border-radius: 8px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: "JetBrains Mono", monospace; font-weight: 800; line-height: 1.1;
+    }
+    .demo-bit-btn small { font-size: 9px; font-weight: 600; opacity: 0.75; }
+    .demo-bit-btn.bit-1 { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+    .demo-bit-btn.bit-0 { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    [data-theme="dark"] .demo-bit-btn.bit-1 { background: #1e3a8a; border-color: #60a5fa; color: #dbeafe; }
+    [data-theme="dark"] .demo-bit-btn.bit-0 { background: #7f1d1d; border-color: #f87171; color: #fee2e2; }
+    .demo-canvas-wrap {
+      width: 100%; border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .demo-canvas { display: block; width: 100%; }
+    .demo-split {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: stretch;
+    }
+    .demo-metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .demo-metric {
+      padding: 8px 11px; border-radius: 8px; background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .demo-metric-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .demo-metric-val {
+      font-family: "JetBrains Mono", monospace; font-size: 14.5px; font-weight: 800;
+      color: var(--text); margin-top: 2px;
+    }
+    .demo-metric.is-pass { border-color: #16a34a; background: rgba(22,163,74,0.10); }
+    .demo-metric.is-pass .demo-metric-val { color: #15803d; }
+    [data-theme="dark"] .demo-metric.is-pass .demo-metric-val { color: #4ade80; }
+    .demo-metric.is-fail { border-color: #dc2626; background: rgba(220,38,38,0.10); }
+    .demo-metric.is-fail .demo-metric-val { color: #dc2626; }
+    [data-theme="dark"] .demo-metric.is-fail .demo-metric-val { color: #f87171; }
+    .demo-metric.is-warn { border-color: #ea580c; background: rgba(234,88,12,0.10); }
+    .demo-metric.is-warn .demo-metric-val { color: #c2410c; }
+    [data-theme="dark"] .demo-metric.is-warn .demo-metric-val { color: #fb923c; }
+    .demo-note {
+      margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.8px; line-height: 1.55;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .demo-note.is-pass { border-left: 4px solid #16a34a; }
+    .demo-note.is-fail { border-left: 4px solid #dc2626; }
+    .demo-note.is-warn { border-left: 4px solid #ea580c; }
+    @media (max-width: 680px) {
+      .demo-split { grid-template-columns: 1fr; }
+      .demo-slider-wrap input[type="range"] { width: 100px; }
+    }
+
+    #lightbox {
+      display: none; position: fixed; inset: 0; z-index: 2000;
+      background: rgba(2, 6, 23, 0.92); padding: 28px;
+      flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 96vw; max-height: 82vh; border-radius: 8px;
+      background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    #lightbox-cap {
+      color: #e2e8f0; font-size: 13.5px; max-width: 980px; text-align: center; line-height: 1.6;
+    }
+    #lightbox-cap a { color: #93c5fd; }
+    #lightbox-cap code { background: #1e293b; color: #fca5a5; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; padding: 14px 12px 60px; }
+      .content { padding: 22px 16px 40px; }
+      #menu-toggle { display: inline-flex; }
+      .sidebar {
+        display: none; position: fixed; top: 54px; left: 0; right: 0;
+        max-height: 70vh; z-index: 490; border-radius: 0 0 14px 14px;
+      }
+      .sidebar.open { display: block; }
+      .edition-pill, .hide-sm { display: none !important; }
+      .dialogue { padding: 12px 14px; }
+      .pager { grid-template-columns: 1fr; }
+      .pager-next { text-align: left; }
+    }
+</style>
+</head>
+<body class="">
+  <div id="progress-bar"></div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menu-toggle" class="btn">☰ 目次</button>
+      <a class="brand-link" href="index.html">
+        <span class="brand">やる夫で学ぶ CPU 回路【全10章】</span>
+      </a>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn hide-sm" href="all.html">📄 全章表示</a>
+      <a class="btn hide-sm" href="yaruo_cpu_circuit.md" download>MD</a>
+      <button id="theme-toggle" class="btn" title="ダーク／ライト切替">🌙</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="目次">
+      <div class="sidebar-title">Chapters / 章別目次</div>
+<a class="toc-link" href="index.html">🏠 表紙・全体ロードマップ</a>
+<a class="toc-link" href="ch00.html">第0章：CPU 回路屋の 5 分サバイバル基礎</a>
+<a class="toc-link" href="ch01.html">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</a>
+<a class="toc-link" href="ch02.html">第2章：演算器（ALU）の回路物理 ── なぜ 32-bit 加算器は遅く、どう速くするか</a>
+<a class="toc-link active" href="ch03.html">第3章：レジスタファイル・6T / 8T SRAM マクロ・クロック分配網</a>
+<a class="toc-link" href="ch04.html">第4章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</a>
+<a class="toc-link" href="ch05.html">第5章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ）</a>
+<a class="toc-link" href="ch06.html">第6章：L1 / L2 キャッシュとメモリ階層の実回路設計</a>
+<a class="toc-link" href="ch07.html">第7章：スーパースカラ ＆ Out-of-Order（OoO）実行の実ハードウェア</a>
+<a class="toc-link" href="ch08.html">第8章：分岐予測と投機実行のハードウェア ── パイプラインを絶対に空にするな</a>
+<a class="toc-link" href="ch09.html">第9章：データ並列と AI 時代の演算ハードウェア（SIMD・RVV・シストリックアレイ）</a>
+<a class="toc-link" href="ch10.html">第10章：デナード則の終焉・電力の壁・物理サインオフ・チップレット最前線</a>
+<a class="toc-link" href="appendix.html">📊 比較表・卒業ドリル(20問)・参考文献</a>
+<hr class="sidebar-sep">
+<a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>
+    </nav>
+    <main class="content">
+      <div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>第 3 章</span></div><h2 id="sec-1" class="chapter-h2">第3章：レジスタファイル・6T / 8T SRAM マクロ・クロック分配網</h2>
+<p class="chapter-tagline">── ポート数二乗則の恐怖、6T SRAM の読出し破壊 vs 書込み性、8T 分離ポート、H-Tree と無ヒゲ ICG ──</p>
+<h3 class="chapter-h3">3.1 <code>reg [31:0] rf [0:31]</code> の真実 ── DFF 合成とポート数二乗則 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msubsup><mi>N</mi><mtext>ports</mtext><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N_{\text{ports}}^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1972em;vertical-align:-0.3831em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.453em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">ports</span></span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3831em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span></h3>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「なあやらない夫、RISC-V のレジスタファイル（32 本×32-bit）って、Verilog なら <code>logic [31:0] rf [0:31];</code> の 1 行で終わりでしょ？ だったら将来のスーパースカラ CPU に備えて、読出しポートを 8 本、書込みポートを 4 本くらい一気に生やしておけば超速くならない？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「……お前、物理設計チームの前でそれを言ったらその場で蹴り出されるぞ。まず <code>logic [31:0] rf [0:31]</code> をそのまま論理合成すると、1024 個の標準セル DFF に加えて、1 読出しポートあたり <strong>32 入力×32-bit の巨大 MUX ツリー</strong> が丸ごと生成される。<br>しかももっと恐ろしいのが、カスタム SRAM やマルチポート・レジスタファイルに共通する <strong>ポート数二乗則（Quadratic Port-Count Scaling）</strong> だ。」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「メモリセル 1 ビットの物理寸法は、配線の本数で縛られる。読出しポート <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>R</mi></msub></mrow><annotation encoding="application/x-tex">N_R</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.00773em;">R</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> 本、書込みポート <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">N_W</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">W</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> 本のとき、総ポート数を <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>P</mi></msub><mo>=</mo><msub><mi>N</mi><mi>R</mi></msub><mo>+</mo><msub><mi>N</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">N_P = N_R + N_W</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">P</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.00773em;">R</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">W</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> とすると、」</div></div>
+<ul class="md-list"><li><strong>セルの高さ（縦方向）</strong>：行を選ぶ <strong>ワード線（WL：Word Line）</strong> が全ポート分、横に走るため、高さ <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∝</mo><msub><mi>N</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">\propto N_P</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">P</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>。</li><li><strong>セルの幅（横方向）</strong>：データを運ぶ <strong>ビット線（BL：Bit Line）</strong> が全ポート分、縦に走るため、幅 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∝</mo><msub><mi>N</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">\propto N_P</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">P</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>。</li></ul>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>A</mi><mtext>cell</mtext></msub><mo>=</mo><mtext>高さ</mtext><mo>×</mo><mtext>幅</mtext><mtext>  </mtext><mo>∝</mo><mtext>  </mtext><msubsup><mi>N</mi><mi>P</mi><mn>2</mn></msubsup><mo>=</mo><mo stretchy="false">(</mo><msub><mi>N</mi><mi>R</mi></msub><mo>+</mo><msub><mi>N</mi><mi>W</mi></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">A_{\text{cell}} = \text{高さ} \times \text{幅} \;\propto\; N_P^2 = (N_R + N_W)^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">cell</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">高さ</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">幅</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.247em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">P</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.00773em;">R</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.1141em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">W</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（ ﾟдﾟ）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うわっ、<strong>縦も横も伸びるから面積がポート数の 2 乗で爆発する</strong> のかお！？<br>RV32I の 2R1W（計 3 ポート）と比べて、できる夫の言った 8R4W（計 12 ポート）だと、ポート数 4 倍で <strong>セル面積が <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>4</mn><mn>2</mn></msup><mo>=</mo><mn mathvariant="bold">16</mn></mrow><annotation encoding="application/x-tex">4^2 = \mathbf{16}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">4</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord"><span class="mord mathbf">16</span></span></span></span></span></span> 倍</strong> ！？ しかもビット線が 4 倍長くなって寄生容量 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span></span></span></span></span> も増えて遅くなるお！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「その通りだ。だから第 7 章のスーパースカラ CPU で多ポートがどうしても欲しいときは、素直に 1 個の 12 ポートセルなんて作らない。代わりに、<strong>同じデータを 2 個の 4R4W アレイに同時書き込みして読出しだけ手分けする『複製（Replication）』</strong> や、アドレスごとに小分けにする <strong>『バンク分割（Banking）』</strong> で二乗則の呪いを回避するんだ。」</div></div>
+<h3 class="chapter-h3">3.2 6T SRAM の物理的綱引き（読出し破壊 vs 書込み性）と 8T 分離ポート</h3>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「じゃあ容量が大きい L1 キャッシュや大型レジスタファイルで使う <strong>SRAM（Static RAM）</strong> の中身って、DFF とどう違うんだお？ DFF だと 1 ビットにトランジスタが 20 個以上要るって聞いたけど、SRAM はたった <strong>6 個（6T）</strong> なんだおな？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「図 3-1(a) の <strong>6T SRAM セル</strong> を見ろ。構造はめちゃくちゃシンプルだ。」</div></div>
+<ul class="md-list"><li><strong>中央の記憶部（4 トランジスタ）</strong>：PMOS プルアップ（<code>PU1, PU2</code>：ゲート <code>&#x27;0&#x27;</code> で ON して <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> へ引き上げる）と NMOS プルダウン（<code>PD1, PD2</code>：ゲート <code>&#x27;1&#x27;</code> で ON して GND へ引き下げる）で組んだ CMOS インバータ 2 個をたすき掛けにした双安定ラッチ（ノード <code>Q</code> と反転ノード <code>QB</code>）。</li><li><strong>左右の扉（2 トランジスタ）</strong>：ワード線 <code>WL</code> で開閉し、左右の相補ビット線 <code>BL / BLB</code> と記憶ノードを繋ぐ NMOS アクセストランジスタ（<code>PG1, PG2</code>：Pass-Gate）。</li></ul>
+<div class="dialogue dialogue-haruhi"><div class="dlg-avatar"><span class="dlg-kaomoji">ﾘ*´∀｀)</span><span class="dlg-name">涼宮ハルヒ</span></div><div class="dlg-bubble">「へえ、たった 6 個で 1 ビット覚えられるなら超お得じゃない！ でもさ、なんでわざわざ 2 個増やした <strong>8T SRAM</strong> なんてものが存在するの？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「<strong>6T セルは『読む扉』と『書く扉』が同じ <code>PG</code> トランジスタ兼用</strong> だから、トランジスタのサイズ設計で <strong>逃れられない物理的な綱引き</strong> が起きるからだ！」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「6T SRAM の 2 つの競合制約を整理する（ノード <code>Q = 0</code>, <code>QB = 1</code> を保持している状態とする）。」</div></div>
+<ol class="md-list"><li><strong>読出し安定性（Read Stability / Read SNM：静的ノイズマージン）</strong> 読出し時は <code>BL</code> と <code>BLB</code> を両方 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> にプリチャージ（事前に <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> まで充電しておく準備動作）してから <code>WL</code> を開く。すると <code>Q = 0</code> 側へ <code>BL (VDD) → PG1 → PD1 → GND</code> と電流が流れ、<code>Q</code> の電圧がわずかに浮き上がる（抵抗分圧）。もしこの浮き上がりが反対側インバータの論理しきい値を超えると、<strong>読んだだけなのにラッチがひっくり返ってデータが消える「読出し破壊（Read Upset）」</strong> が起きる！ これを防ぐには、<code>PD1</code> を <code>PG1</code> より強くして <code>Q</code> を GND へガッチリ縫い付ける必要がある（<strong>セル比 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mo stretchy="false">(</mo><mi>W</mi><mi mathvariant="normal">/</mi><mi>L</mi><msub><mo stretchy="false">)</mo><mtext>PD</mtext></msub><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>W</mi><mi mathvariant="normal">/</mi><mi>L</mi><msub><mo stretchy="false">)</mo><mtext>PG</mtext></msub><mo>≈</mo><mn>1.5</mn><mtext>–</mtext><mn>2.5</mn></mrow><annotation encoding="application/x-tex">\beta = (W/L)_{\text{PD}} / (W/L)_{\text{PG}} \approx 1.5\text{--}2.5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05278em;">β</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="mord">/</span><span class="mord mathnormal">L</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">PD</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="mord">/</span><span class="mord mathnormal">L</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">PG</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.5</span><span class="mord text"><span class="mord">–</span></span><span class="mord">2.5</span></span></span></span></span></strong>）。</li><li><strong>書込み性（Write-Ability / Write Margin）</strong> 今度は逆に、<code>QB = 1</code> のノードへ <code>BLB = 0 V</code> から <code>&#x27;0&#x27;</code> をねじ込んで書き換える場面を考えろ。今度は <code>PG2</code> がプルアップ PMOS <code>PU2</code> に打ち勝って、<code>QB</code> の電圧を力ずくで引きずり下ろさなければならない！ これを成功させるには、<code>PG2</code> を <code>PU2</code> より強くする必要がある（<strong>プルアップ比 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mo stretchy="false">(</mo><mi>W</mi><mi mathvariant="normal">/</mi><mi>L</mi><msub><mo stretchy="false">)</mo><mtext>PU</mtext></msub><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>W</mi><mi mathvariant="normal">/</mi><mi>L</mi><msub><mo stretchy="false">)</mo><mtext>PG</mtext></msub><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\gamma = (W/L)_{\text{PU}} / (W/L)_{\text{PG}} \lt 1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05556em;">γ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="mord">/</span><span class="mord mathnormal">L</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">PU</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="mord">/</span><span class="mord mathnormal">L</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">PG</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></span></strong>）。</li></ol>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（；＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うわあ……！ <code>PG</code> を弱くすれば読むとき安全だけど書けなくなって、<code>PG</code> を強くすれば書きやすいけど読んだだけでデータが壊れるんだお！ しかも低電圧化や微細化でトランジスタのしきい値 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>t</mi><mi>h</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{th}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mord mathnormal mtight">h</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> がバラついたら、何百万セルもあるキャッシュの中で何個かは確実に死ぬお！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「そこで登場するのが図 3-1(a) 右の <strong>8T SRAM セル（分離読出しポート：Decoupled Read Port）</strong> だ！<br>書き込みは元の 6T 側（<code>WWL / WBL / WBLB</code>）だけで行い、<strong>読出し専用に 2 個の NMOS（<code>R1</code> と <code>R2</code>）を外付け</strong> する。記憶ノード <code>QB</code> は <strong><code>R1</code> のゲート（絶縁膜の向こう）</strong> に繋ぐだけだ。」</div></div>
+<ul class="md-list"><li>読出し時は読出しワード線 <code>RWL</code> を開き、読出しビット線 <code>RBL</code> を <code>R2 → R1 → GND</code> で引き抜くだけ。</li><li>読出し電流が記憶ノード <code>Q / QB</code> へ <strong>一切逆流しない</strong> ため、<strong>原理的に読出し破壊がゼロ（Read-Disturb Free）</strong>！</li><li>面積は 6T より約 25〜30% 増えるが、6T 本体は書込み性だけに最適化でき、低電圧動作と 1R1W の同時アクセスが必要な <strong>高速レジスタファイルや先端 CPU の L1 キャッシュ</strong> で大活躍しているぞ。</li></ul>
+<h3 class="chapter-h3">3.3 クロック分配網（H-Tree / Clock Mesh）と無ヒゲ ICG（クロックゲーティング）</h3>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「ところでさ、CPU の中には何十万個も DFF があるんだよな？ 全部の DFF に同じタイミングでクロックを配るのって大変じゃないのかお？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「めちゃくちゃ大変だ。しかもチップ全体の動的消費電力のうち、<strong>30〜40% 前後はクロック分配網だけで食っている</strong> ことも珍しくない。<br>第 0 章の STA でやった通り、DFF 間のクロック到達ズレ（スキュー <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>skew</mtext></msub></mrow><annotation encoding="application/x-tex">t_{\text{skew}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">skew</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>）が大きいと、Setup も Hold も一気に苦しくなる。だからチップ中央の <strong>PLL（Phase-Locked Loop：基準クロックを数 GHz へ逓倍する回路）</strong> から各ブロックへ配るのに、2 つの物理構造を使う。」</div></div>
+<ul class="md-list"><li><strong>H-Tree（H ツリー）</strong>：アルファベットの「H」の字を入れ子状に上下左右対称に伸ばす配線網。中心からどの先端までの配線長と分岐数も幾何学的に等しくなるため、スキューを劇的に抑えられる。</li><li><strong>Clock Mesh（クロックメッシュ）</strong>：超高速 CPU コアでは、H-Tree の先端同士を金属の格子網（メッシュ）でガッチリ短絡する。局所的な負荷バラツキやプロセスバラツキを横方向の短絡電流で平均化し、チップ全体のスキューを数 ps オーダーまで抑え込む（ただしメッシュ配線容量が大きく電力は重い）。</li></ul>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「クロック網だけで電力の 3〜4 割も食うなら、使ってないブロック（たとえば乗算器や休止中のレジスタ）のクロックを止めちゃえば大節電じゃん！ <code>assign gclk = clk &amp; en;</code> って AND ゲート 1 個入れれば秒で終わりでしょ！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「……おいできる夫、<strong>それをやった瞬間にチップが謎のランダム誤動作で死ぬぞ</strong>。」</div></div>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（；･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「えっ！？ なんで！？ <code>en = 0</code> なら <code>gclk = 0</code>、<code>en = 1</code> なら <code>gclk = clk</code> じゃん！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「<code>en</code> は組み合わせ論理を通って届くから、クロックエッジより少し遅れて切り替わるだろ？ もし <strong><code>clk = 1</code> の最中に <code>en</code> が <code>0 → 1</code> や <code>1 → 0</code> に変化したらどうなる？</strong><br>AND の出口から <strong>本来ありえない極細の偽クロックパルス（グリッチ／ヒゲ：Runt Pulse）</strong> が飛び出すんだ！ 下流の DFF がそのヒゲで中途半端に叩かれ、データ化けやメタスタビリティ（<code>0</code> と <code>1</code> の中間に宙ぶらりんになる準安定状態）で大事故になる（図 3-1(c)）。」</div></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（ ﾟдﾟ）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うわっ、図 3-1(c) の赤いヒゲ、めっちゃ怖いお！ どうやってヒゲを消すんだお？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「<strong>無ヒゲ ICG（Integrated Clock Gating）セル</strong> を使う。仕組みは神レベルに美しい。AND ゲートの直前に、<strong><code>clk = 0</code> のあいだだけ透過し、<code>clk = 1</code> のあいだは値をロックする負レベルラッチ（Active-Low Latch）</strong> を 1 個挟むだけだ！」</div></div>
+<ul class="md-list"><li><code>clk = 0</code> のあいだ：AND の出力はどのみち強制 <code>0</code> なので、この安全な区間でだけラッチを開いて <code>en</code> を取り込む。</li><li><code>clk = 1</code> になった瞬間：ラッチがパタンと閉じて <code>en_lat</code> を固定する。このあいだに <code>en</code> がいくら暴れても <code>en_lat</code> はピクリとも動かず、<strong>ヒゲが物理的にゼロ</strong> になる！</li><li>なお実際の ASIC/SoC 設計では、AND とラッチをバラバラに配置すると配線差で逆にヒゲが出るため、<strong>必ず標準セルライブラリに用意された検証済み専用マクロ（ICG セル、製造テスト DFT 用の <code>test_en</code> 付き）</strong> へ論理合成でマッピングする。</li></ul>
+<pre class="diagram-pre"><code class="lang-systemverilog">// 無ヒゲ ICG（Integrated Clock Gating）セルの動作モデル
+// ※実 ASIC 設計では必ず標準セルライブラリの検証済み ICG マクロへ置換する
+module icg_cell_model (
+  input  logic clk,
+  input  logic en,      // 通常動作時のクロック許可信号
+  input  logic test_en, // DFT（スキャンテスト）時は強制クロックON
+  output logic gclk
+);
+  logic en_lat;
+
+  // clk == 0 の安全な区間だけ透過する負レベルラッチ（Active-Low Latch）
+  always_latch begin
+    if (!clk) en_lat &lt;= (en | test_en);
+  end
+
+  // clk == 1 の間は en_lat が完全固定されるためグリッチ（ヒゲ）が物理的にゼロ！
+  assign gclk = clk &amp; en_lat;
+endmodule</code></pre>
+<figure class="fig-card"><div class="fig-img-wrap" data-zoom-src="images/cpu_ch3_sram_icg.png"><img src="images/cpu_ch3_sram_icg.png" alt="Chapter 3: 6T vs 8T SRAM Cell Schematics, Port-Count Area Scaling, and Glitch-Free ICG" loading="lazy"><span class="zoom-hint">クリックで拡大</span></div><figcaption>図 3-1【SRAM 物理・ポート数二乗則・無ヒゲ ICG】：(a) 左：6T SRAM セルの読出し安定性（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05278em;">β</span></span></span></span></span>）vs 書込み性（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05556em;">γ</span></span></span></span></span>）の綱引き、右：読出し電流が記憶ノードへ逆流しない 8T 分離ポート SRAM（<code>QB</code> で読出しトランジスタ <code>R1</code> のゲートを駆動）、(b) ワード線×ビット線の積でセル面積が <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msubsup><mi>N</mi><mtext>ports</mtext><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N_{\text{ports}}^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1972em;vertical-align:-0.3831em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.453em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">ports</span></span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3831em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span> に爆発する仕組み、(c) 単純な <code>clk &amp; en</code> で発生する致命的グリッチ（赤）と負レベルラッチ付き ICG による完全無ヒゲ波形。</figcaption></figure>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「演算器もメモリセルもクロック網も、物理の正体がぜんぶ見えてきたお！ じゃあ第 4 章、いよいよ第 1 章の単一サイクル CPU を 5 段パイプラインにぶった切って爆速化するお！」</div></div>
+<div class="callout callout-tip"><div class="callout-badge">HISTORY / 小話</div><p class="md-p"><strong>📜 歴史小話：伝説の 600 MHz 怪獣 ── DEC Alpha 21264（1998）のクロックメッシュとレジスタファイル複製</strong><br>1998 年、競合 CPU がまだ 300〜400 MHz 帯だった時代に <strong>600 MHz</strong> という異次元の動作周波数を叩き出したのが <strong>DEC Alpha 21264（EV6）</strong> だ。その秘密は徹底したカスタム回路物理にあった。チップ全体に巨大な H-Tree と <strong>グローバル・クロックメッシュ</strong> を張り巡らせてスキューを極限まで潰し、さらに 4 整数演算器へ供給する多ポート・レジスタファイルで <strong>ポート数二乗則の壁</strong> に直面するや、<strong>同じ 80 本の物理レジスタファイルを 2 つのクラスタへ丸ごと複製（Replication）</strong> する離れ業を断行した。クラスタ間のデータ転送に 1 サイクルかかる代償を払ってでも 1 ポートあたりのビット線を短く軽くし、歴史に残るクロック速度を勝ち取ったのである。</p></div>
+<hr class="section-divider"><nav class="pager" aria-label="章ナビゲーション"><a class="pager-card pager-prev" href="ch02.html"><span class="pager-dir">← 前のページ</span><span class="pager-title">第2章：演算器（ALU）の回路物理 ── なぜ 32-bit 加算器は遅く、どう速くするか</span></a><a class="pager-card pager-home" href="index.html">📚 表紙・目次</a><a class="pager-card pager-next" href="ch04.html"><span class="pager-dir">次のページ →</span><span class="pager-title">第4章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</span></a></nav>
+    </main>
+  </div>
+
+  <div id="lightbox" role="dialog" aria-modal="true">
+    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-cap"></div>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    // Theme toggle
+    const themeBtn = document.getElementById('theme-toggle');
+    const savedTheme = localStorage.getItem('cpu-theme') || 'light';
+    root.setAttribute('data-theme', savedTheme);
+    themeBtn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('cpu-theme', next);
+      themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+      window.dispatchEvent(new CustomEvent('cpu-theme-change', { detail: { theme: next } }));
+    });
+
+    // Mobile TOC toggle
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('menu-toggle').addEventListener('click', () => sidebar.classList.toggle('open'));
+    sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => sidebar.classList.remove('open')));
+
+    // Reading progress (& ScrollSpy on all.html)
+    const bar = document.getElementById('progress-bar');
+    const isAllPage = document.body.classList.contains('all-page');
+    const headings = isAllPage ? Array.from(document.querySelectorAll('h2.chapter-h2')) : [];
+    const tocLinks = isAllPage ? Array.from(document.querySelectorAll('.toc-link[href^="#"]')) : [];
+    window.addEventListener('scroll', () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = (maxScroll > 0 ? (window.scrollY / maxScroll) * 100 : 0) + '%';
+      if (isAllPage && headings.length) {
+        let cur = headings[0]?.id;
+        for (const h of headings) {
+          if (h.getBoundingClientRect().top <= 110) cur = h.id;
+        }
+        tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+      }
+    }, { passive: true });
+
+    // Lightbox (copies already KaTeX-rendered figcaption HTML!)
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+    const lbCap = document.getElementById('lightbox-cap');
+    document.querySelectorAll('.fig-img-wrap').forEach(wrap => {
+      wrap.addEventListener('click', () => {
+        lbImg.src = wrap.dataset.zoomSrc;
+        const figcap = wrap.closest('figure')?.querySelector('figcaption');
+        lbCap.innerHTML = figcap ? figcap.innerHTML : '';
+        lb.classList.add('open');
+      });
+    });
+    lb.addEventListener('click', e => { if (e.target.tagName !== 'A') lb.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  </script>
+</body>
+</html>

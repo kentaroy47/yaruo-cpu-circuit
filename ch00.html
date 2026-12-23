@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第0章：CPU 回路屋の 5 分サバイバル基礎 | やる夫で学ぶ CPU 回路</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VQHZ99LZFJ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VQHZ99LZFJ');
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --yaruo-bg: #fffbeb;
+      --yaruo-border: #f59e0b;
+      --yaruo-badge: #b45309;
+      --yaranaio-bg: #eef2ff;
+      --yaranaio-border: #4f46e5;
+      --yaranaio-badge: #3730a3;
+      --nagato-bg: #f5f3ff;
+      --nagato-border: #8b5cf6;
+      --nagato-badge: #6d28d9;
+      --dekiruo-bg: #ecfdf5;
+      --dekiruo-border: #10b981;
+      --dekiruo-badge: #047857;
+      --haruhi-bg: #fff1f2;
+      --haruhi-border: #f43f5e;
+      --haruhi-badge: #be123c;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --inline-code-bg: #e2e8f0;
+      --inline-code-fg: #b91c1c;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --yaruo-bg: #292013;
+      --yaruo-border: #d97706;
+      --yaruo-badge: #fbbf24;
+      --yaranaio-bg: #171d36;
+      --yaranaio-border: #6366f1;
+      --yaranaio-badge: #a5b4fc;
+      --nagato-bg: #1f1735;
+      --nagato-border: #8b5cf6;
+      --nagato-badge: #c4b5fd;
+      --dekiruo-bg: #0e241d;
+      --dekiruo-border: #10b981;
+      --dekiruo-badge: #6ee7b7;
+      --haruhi-bg: #2b1319;
+      --haruhi-border: #f43f5e;
+      --haruhi-badge: #fda4af;
+      --code-bg: #020617;
+      --code-fg: #e2e8f0;
+      --inline-code-bg: #1e293b;
+      --inline-code-fg: #fca5a5;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.78;
+      font-size: 15.5px;
+    }
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981);
+      z-index: 1000; transition: width 0.08s linear;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 500;
+      height: 54px; padding: 0 18px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-link {
+      display: flex; align-items: center; gap: 9px;
+      text-decoration: none; color: var(--text); min-width: 0;
+    }
+    .brand-link:hover { text-decoration: none; opacity: 0.88; }
+    .brand {
+      font-weight: 800; font-size: 14.5px; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .edition-pill {
+      font-size: 10.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 999px;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+      white-space: nowrap;
+    }
+    [data-theme="dark"] .edition-pill { background: #052e16; color: #86efac; border-color: #166534; }
+    .topbar-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5.5px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .btn-primary:hover { opacity: 0.92; color: #fff; }
+    #menu-toggle { display: none; }
+
+    .layout {
+      max-width: 1380px; margin: 0 auto;
+      display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px;
+      padding: 24px 24px 80px;
+    }
+    .sidebar {
+      position: sticky; top: 74px; max-height: calc(100vh - 94px);
+      overflow-y: auto; padding: 16px 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; box-shadow: var(--shadow);
+    }
+    .sidebar-title {
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); margin: 0 0 8px 8px;
+    }
+    .sidebar-sep { border: none; border-top: 1px solid var(--border); margin: 10px 4px; }
+    .toc-link {
+      display: block; padding: 6px 10px; margin: 2px 0;
+      border-radius: 8px; text-decoration: none;
+      color: var(--text-muted); font-size: 12.6px; line-height: 1.4;
+      border-left: 3px solid transparent; transition: all 0.15s;
+    }
+    .toc-link:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+    .toc-link.active {
+      background: var(--accent-soft); color: var(--accent);
+      border-left-color: var(--accent); font-weight: 700;
+    }
+
+    .content {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 34px 44px 52px;
+      box-shadow: var(--shadow); min-width: 0;
+    }
+    .breadcrumb {
+      font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .doc-title {
+      font-size: 27px; line-height: 1.3; margin: 0 0 8px;
+      background: linear-gradient(120deg, #1d4ed8, #0f766e);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    [data-theme="dark"] .doc-title {
+      background: linear-gradient(120deg, #60a5fa, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .doc-subtitle { font-size: 15px; color: var(--text-muted); font-weight: 600; margin: 0 0 22px; }
+    .chapter-h2 {
+      font-size: 23px; margin: 6px 0 8px; padding-bottom: 8px;
+      border-bottom: 2px solid var(--accent); scroll-margin-top: 72px;
+    }
+    .all-page .chapter-h2 { margin-top: 42px; }
+    .chapter-tagline {
+      font-size: 14px; font-weight: 700; color: var(--accent);
+      margin: -2px 0 18px;
+    }
+    .chapter-h3 { font-size: 17.5px; margin: 28px 0 10px; color: var(--text); }
+    .section-divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+    .md-p { margin: 12px 0; }
+    .md-list { margin: 10px 0 16px; padding-left: 24px; }
+    .md-list li { margin: 6px 0; }
+    .md-list ul { margin: 6px 0; padding-left: 20px; }
+    code {
+      background: var(--inline-code-bg); color: var(--inline-code-fg);
+      padding: 1.5px 5.5px; border-radius: 5px; font-size: 0.89em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Cover Cast & Chapter Cards */
+    .cast-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin: 18px 0 24px;
+    }
+    .cast-card {
+      padding: 13px 15px;
+      border-radius: 12px; border: 1px solid var(--border);
+    }
+    .cast-card.yaruo { background: var(--yaruo-bg); border-color: var(--yaruo-border); }
+    .cast-card.yaranaio { background: var(--yaranaio-bg); border-color: var(--yaranaio-border); }
+    .cast-card.nagato { background: var(--nagato-bg); border-color: var(--nagato-border); }
+    .cast-card.dekiruo { background: var(--dekiruo-bg); border-color: var(--dekiruo-border); }
+    .cast-card.haruhi { background: var(--haruhi-bg); border-color: var(--haruhi-border); }
+    .cast-title { font-weight: 800; font-size: 13.8px; margin-bottom: 4px; }
+    .cast-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+
+    .hero-actions {
+      display: flex; gap: 12px; flex-wrap: wrap; margin: 18px 0 26px;
+    }
+    .hero-actions .btn { padding: 10px 18px; font-size: 14px; border-radius: 10px; }
+
+    .chap-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px; margin: 16px 0 24px;
+    }
+    .chap-card {
+      display: block; padding: 16px 18px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: all 0.16s ease;
+    }
+    .chap-card:hover {
+      border-color: var(--accent); transform: translateY(-2px);
+      box-shadow: var(--shadow); text-decoration: none;
+    }
+    .chap-num {
+      font-size: 11px; font-weight: 800; color: var(--accent);
+      letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;
+    }
+    .chap-name { font-size: 14.5px; font-weight: 800; line-height: 1.4; margin-bottom: 6px; }
+    .chap-sub { font-size: 12.2px; color: var(--text-muted); line-height: 1.5; }
+
+    /* Prev / Next Chapter Footer */
+    .pager {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px;
+      margin-top: 42px; padding-top: 24px; border-top: 1px solid var(--border);
+      align-items: stretch;
+    }
+    .pager-card {
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 13px 16px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: all 0.15s;
+    }
+    .pager-card:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .pager-next { text-align: right; }
+    .pager-home { align-items: center; padding: 13px 18px; font-weight: 700; font-size: 13px; }
+    .pager-dir { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 3px; }
+    .pager-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+
+    /* Speech Cards: 5-character Yaruo-thread style */
+    .dialogue {
+      margin: 12px 0; border-radius: 11px; padding: 11px 16px;
+      border-left: 4px solid; box-shadow: 0 1px 8px rgba(0,0,0,0.03);
+    }
+    .dialogue-yaruo { background: var(--yaruo-bg); border-color: var(--yaruo-border); }
+    .dialogue-yaranaio { background: var(--yaranaio-bg); border-color: var(--yaranaio-border); }
+    .dialogue-nagato { background: var(--nagato-bg); border-color: var(--nagato-border); }
+    .dialogue-dekiruo { background: var(--dekiruo-bg); border-color: var(--dekiruo-border); }
+    .dialogue-haruhi { background: var(--haruhi-bg); border-color: var(--haruhi-border); }
+    .dlg-avatar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .dlg-kaomoji {
+      font-family: "MS PGothic", "ＭＳ Ｐゴシック", ui-monospace, Menlo, Consolas, monospace;
+      font-weight: 700; font-size: 13px; padding: 1px 7px;
+      border-radius: 6px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .dlg-name { font-size: 12.5px; font-weight: 800; }
+    .dialogue-yaruo .dlg-name { color: var(--yaruo-badge); }
+    .dialogue-yaranaio .dlg-name { color: var(--yaranaio-badge); }
+    .dialogue-nagato .dlg-name { color: var(--nagato-badge); }
+    .dialogue-dekiruo .dlg-name { color: var(--dekiruo-badge); }
+    .dialogue-haruhi .dlg-name { color: var(--haruhi-badge); }
+    .dlg-bubble { font-size: 15px; line-height: 1.72; }
+
+    .callout {
+      margin: 18px 0; padding: 14px 18px; border-radius: 10px;
+      border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .callout-badge {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--accent); margin-bottom: 6px;
+    }
+    .callout-tip { border-left-color: #0d9488; background: #f0fdfa; }
+    .callout-tip .callout-badge { color: #0f766e; }
+    [data-theme="dark"] .callout-tip { background: #042f2e; border-left-color: #2dd4bf; }
+    [data-theme="dark"] .callout-tip .callout-badge { color: #5eead4; }
+
+    .diagram-pre {
+      background: var(--code-bg); color: var(--code-fg);
+      padding: 16px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 12.5px; line-height: 1.5; margin: 16px 0;
+    }
+    .diagram-pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .mermaid-card {
+      background: #ffffff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin: 20px 0; overflow-x: auto; text-align: center;
+    }
+
+    .math-display {
+      overflow-x: auto; padding: 12px 16px; margin: 16px 0;
+      background: var(--surface-2); border-radius: 10px; text-align: center;
+    }
+    .katex { font-size: 1.04em; }
+
+    .fig-card {
+      margin: 24px 0; padding: 14px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .fig-img-wrap {
+      position: relative; cursor: zoom-in; background: #ffffff;
+      border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+    .fig-img-wrap img {
+      max-width: 100%; height: auto; display: block; margin: 0 auto;
+      transition: transform 0.2s ease;
+    }
+    .fig-img-wrap:hover img { transform: scale(1.008); }
+    .zoom-hint {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(15, 23, 42, 0.78); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .fig-img-wrap:hover .zoom-hint { opacity: 1; }
+    .fig-card figcaption {
+      margin-top: 10px; font-size: 13px; color: var(--text-muted); line-height: 1.65;
+    }
+
+    .table-wrap { overflow-x: auto; margin: 18px 0; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { background: var(--surface-2); font-weight: 700; padding: 10px 12px; border-bottom: 2px solid var(--border); }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    .drill-details {
+      margin: 8px 0 22px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface-2); overflow: hidden;
+    }
+    .drill-details summary {
+      padding: 10px 16px; cursor: pointer; font-weight: 700; font-size: 13.5px;
+      background: var(--accent-soft); color: var(--accent); user-select: none;
+    }
+    .drill-details summary:hover { opacity: 0.9; }
+    .drill-body { padding: 12px 18px 14px; background: var(--surface); border-top: 1px solid var(--border); }
+
+    /* Interactive Toggleable Demo Cards */
+    .demo-card {
+      margin: 22px 0; border: 1.5px solid var(--accent); border-radius: 12px;
+      background: var(--surface); overflow: hidden; box-shadow: var(--shadow);
+    }
+    .demo-card summary {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 12px 16px; cursor: pointer; user-select: none; list-style: none;
+      background: var(--accent-soft); transition: filter 0.15s;
+    }
+    .demo-card summary::-webkit-details-marker { display: none; }
+    .demo-card summary:hover { filter: brightness(0.97); }
+    .demo-badge {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #ffffff;
+      flex-shrink: 0;
+    }
+    .demo-title { font-weight: 800; font-size: 14.5px; color: var(--text); flex: 1; min-width: 180px; }
+    .demo-cta {
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--accent);
+      background: var(--surface); flex-shrink: 0;
+    }
+    .demo-body { padding: 14px 16px 16px; border-top: 1px solid var(--border); background: var(--surface); }
+    .demo-hint {
+      margin: 0 0 12px; font-size: 13px; color: var(--text-muted);
+      background: var(--surface-2); padding: 8px 12px; border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+    .demo-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .demo-group {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 5px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .demo-group-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-right: 2px; }
+    .demo-btn {
+      font-family: inherit; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .demo-btn:hover { border-color: var(--accent); }
+    .demo-btn.is-active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .demo-btn.is-danger { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+    .demo-btn.is-success { background: #15803d; color: #ffffff; border-color: #15803d; }
+    .demo-slider-wrap {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .demo-slider-wrap input[type="range"] { width: 125px; accent-color: var(--accent); cursor: pointer; }
+    .demo-val {
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 800;
+      color: var(--accent); min-width: 58px; text-align: right;
+    }
+    .demo-bit-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .demo-bit-btn {
+      width: 38px; height: 40px; border-radius: 8px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: "JetBrains Mono", monospace; font-weight: 800; line-height: 1.1;
+    }
+    .demo-bit-btn small { font-size: 9px; font-weight: 600; opacity: 0.75; }
+    .demo-bit-btn.bit-1 { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+    .demo-bit-btn.bit-0 { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    [data-theme="dark"] .demo-bit-btn.bit-1 { background: #1e3a8a; border-color: #60a5fa; color: #dbeafe; }
+    [data-theme="dark"] .demo-bit-btn.bit-0 { background: #7f1d1d; border-color: #f87171; color: #fee2e2; }
+    .demo-canvas-wrap {
+      width: 100%; border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .demo-canvas { display: block; width: 100%; }
+    .demo-split {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: stretch;
+    }
+    .demo-metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .demo-metric {
+      padding: 8px 11px; border-radius: 8px; background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .demo-metric-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .demo-metric-val {
+      font-family: "JetBrains Mono", monospace; font-size: 14.5px; font-weight: 800;
+      color: var(--text); margin-top: 2px;
+    }
+    .demo-metric.is-pass { border-color: #16a34a; background: rgba(22,163,74,0.10); }
+    .demo-metric.is-pass .demo-metric-val { color: #15803d; }
+    [data-theme="dark"] .demo-metric.is-pass .demo-metric-val { color: #4ade80; }
+    .demo-metric.is-fail { border-color: #dc2626; background: rgba(220,38,38,0.10); }
+    .demo-metric.is-fail .demo-metric-val { color: #dc2626; }
+    [data-theme="dark"] .demo-metric.is-fail .demo-metric-val { color: #f87171; }
+    .demo-metric.is-warn { border-color: #ea580c; background: rgba(234,88,12,0.10); }
+    .demo-metric.is-warn .demo-metric-val { color: #c2410c; }
+    [data-theme="dark"] .demo-metric.is-warn .demo-metric-val { color: #fb923c; }
+    .demo-note {
+      margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.8px; line-height: 1.55;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .demo-note.is-pass { border-left: 4px solid #16a34a; }
+    .demo-note.is-fail { border-left: 4px solid #dc2626; }
+    .demo-note.is-warn { border-left: 4px solid #ea580c; }
+    @media (max-width: 680px) {
+      .demo-split { grid-template-columns: 1fr; }
+      .demo-slider-wrap input[type="range"] { width: 100px; }
+    }
+
+    #lightbox {
+      display: none; position: fixed; inset: 0; z-index: 2000;
+      background: rgba(2, 6, 23, 0.92); padding: 28px;
+      flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 96vw; max-height: 82vh; border-radius: 8px;
+      background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    #lightbox-cap {
+      color: #e2e8f0; font-size: 13.5px; max-width: 980px; text-align: center; line-height: 1.6;
+    }
+    #lightbox-cap a { color: #93c5fd; }
+    #lightbox-cap code { background: #1e293b; color: #fca5a5; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; padding: 14px 12px 60px; }
+      .content { padding: 22px 16px 40px; }
+      #menu-toggle { display: inline-flex; }
+      .sidebar {
+        display: none; position: fixed; top: 54px; left: 0; right: 0;
+        max-height: 70vh; z-index: 490; border-radius: 0 0 14px 14px;
+      }
+      .sidebar.open { display: block; }
+      .edition-pill, .hide-sm { display: none !important; }
+      .dialogue { padding: 12px 14px; }
+      .pager { grid-template-columns: 1fr; }
+      .pager-next { text-align: left; }
+    }
+</style>
+</head>
+<body class="">
+  <div id="progress-bar"></div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menu-toggle" class="btn">☰ 目次</button>
+      <a class="brand-link" href="index.html">
+        <span class="brand">やる夫で学ぶ CPU 回路【全10章】</span>
+      </a>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn hide-sm" href="all.html">📄 全章表示</a>
+      <a class="btn hide-sm" href="yaruo_cpu_circuit.md" download>MD</a>
+      <button id="theme-toggle" class="btn" title="ダーク／ライト切替">🌙</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="目次">
+      <div class="sidebar-title">Chapters / 章別目次</div>
+<a class="toc-link" href="index.html">🏠 表紙・全体ロードマップ</a>
+<a class="toc-link active" href="ch00.html">第0章：CPU 回路屋の 5 分サバイバル基礎</a>
+<a class="toc-link" href="ch01.html">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</a>
+<a class="toc-link" href="ch02.html">第2章：演算器（ALU）の回路物理 ── なぜ 32-bit 加算器は遅く、どう速くするか</a>
+<a class="toc-link" href="ch03.html">第3章：レジスタファイル・6T / 8T SRAM マクロ・クロック分配網</a>
+<a class="toc-link" href="ch04.html">第4章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</a>
+<a class="toc-link" href="ch05.html">第5章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ）</a>
+<a class="toc-link" href="ch06.html">第6章：L1 / L2 キャッシュとメモリ階層の実回路設計</a>
+<a class="toc-link" href="ch07.html">第7章：スーパースカラ ＆ Out-of-Order（OoO）実行の実ハードウェア</a>
+<a class="toc-link" href="ch08.html">第8章：分岐予測と投機実行のハードウェア ── パイプラインを絶対に空にするな</a>
+<a class="toc-link" href="ch09.html">第9章：データ並列と AI 時代の演算ハードウェア（SIMD・RVV・シストリックアレイ）</a>
+<a class="toc-link" href="ch10.html">第10章：デナード則の終焉・電力の壁・物理サインオフ・チップレット最前線</a>
+<a class="toc-link" href="appendix.html">📊 比較表・卒業ドリル(20問)・参考文献</a>
+<hr class="sidebar-sep">
+<a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>
+    </nav>
+    <main class="content">
+      <div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>第 0 章</span></div><h2 id="sec-1" class="chapter-h2">第0章：CPU 回路屋の 5 分サバイバル基礎</h2>
+<p class="chapter-tagline">── STA の Setup/Hold 制約、FO4 遅延と配線 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">RC</span></span></span></span></span>、そして「合成できる Verilog」の現実 ──</p>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「なあやらない夫。C 言語と、授業でやった Verilog の <code>always_ff</code> くらいなら何とか書けるようになったんだお。<br>でも実際の CPU 設計の本を開くと、いきなり『STA の Hold 違反でチップが文鎮になる』とか『1 サイクル 15 FO4』とか『合成したら巨大 MUX になった』とか、ソフト屋には謎の呪文だらけで心折れそうなんだお……。」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「いいところに気がついたな。CPU を『命令を順番に実行するプログラムの箱』じゃなく <strong>実物のシリコン回路</strong> として理解するのに必要な土台は、たった <strong>3 つ</strong> だけだ。この第 0 章で 5 分で叩き込めば、第 10 章まで全部つながって見えるぞ。」</div></div>
+<div class="dialogue dialogue-haruhi"><div class="dlg-avatar"><span class="dlg-kaomoji">ﾘ*´∀｀)</span><span class="dlg-name">涼宮ハルヒ</span></div><div class="dlg-bubble">「いいわね！ で、結局 Apple M4 や AMD Zen 5 みたいな最新 CPU はなんであんなに速いのよ！ そこへ辿り着くための準備運動ね、さっさと始めましょ！」</div></div>
+<h3 class="chapter-h3">0.1 STA（静的タイミング解析）：Setup 制約と Hold 制約の絶対ルール</h3>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「まず最初の呪文、<code>STA</code> って何の略だお？」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「<strong>STA（Static Timing Analysis：静的タイミング解析）</strong>。クロック同期回路のすべての <strong>DFF（D フリップフロップ：クロックの立ち上がりで値を記憶する 1 ビット素子）</strong> 間の経路について、信号が『間に合うか（遅すぎないか）』と『突き抜けないか（早すぎないか）』を網羅的に計算する検証手法。」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「送り出し側の DFF（Launch FF）から出たデータが、途中の組み合わせ論理（AND や加算器など）を通って、受け取り側の DFF（Capture FF）に届くまでを想像しろ。ここで登場する時間の記号は 6 つだけだ。」</div></div>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">記号</th><th style="text-align:left">呼び名</th><th style="text-align:left">初心者向けの意味</th></tr></thead><tbody><tr><td style="text-align:left"><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>clk</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{clk}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></td><td style="text-align:left">クロック周期</td><td style="text-align:left">1 クロックの長さ（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mtext> </mtext><mtext>GHz</mtext></mrow><annotation encoding="application/x-tex">3\,\text{GHz}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">GHz</span></span></span></span></span></span> なら <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>333</mn><mtext> </mtext><mtext>ps</mtext></mrow><annotation encoding="application/x-tex">333\,\text{ps}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">333</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">ps</span></span></span></span></span></span>）</td></tr><tr><td style="text-align:left"><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>c</mi><mi>q</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t_{cq}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9012em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">c</span><span class="mord mathnormal mtight" style="margin-right:0.03588em;">q</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span></span></td><td style="text-align:left">Clock-to-Q 遅延</td><td style="text-align:left">クロックが立ち上がってから、送り出し側 DFF の出力 <code>Q</code> が変わるまでの時間</td></tr><tr><td style="text-align:left"><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>comb</mtext></msub></mrow><annotation encoding="application/x-tex">t_{\text{comb}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">comb</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></td><td style="text-align:left">組み合わせ論理遅延</td><td style="text-align:left">DFF と DFF の間に挟まるゲート＋配線の通過時間</td></tr><tr><td style="text-align:left"><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>setup</mtext></msub></mrow><annotation encoding="application/x-tex">t_{\text{setup}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9012em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">setup</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span></span></td><td style="text-align:left">セットアップ時間</td><td style="text-align:left">受け取り側 DFF が正しく記憶するため、次のクロックエッジの <strong>前に</strong> データが確定しているべき時間</td></tr><tr><td style="text-align:left"><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>hold</mtext></msub></mrow><annotation encoding="application/x-tex">t_{\text{hold}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">hold</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></td><td style="text-align:left">ホールド時間</td><td style="text-align:left">受け取り側 DFF が安全に記憶を閉じるため、クロックエッジの <strong>後に</strong> データが変わらず保たれるべき時間</td></tr><tr><td style="text-align:left"><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>skew</mtext></msub></mrow><annotation encoding="application/x-tex">t_{\text{skew}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">skew</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> / <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>jitter</mtext></msub></mrow><annotation encoding="application/x-tex">t_{\text{jitter}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9012em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">jitter</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span></span></td><td style="text-align:left">スキュー / ジッタ</td><td style="text-align:left">2 つの DFF へクロックが届く時間差（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>skew</mtext></msub><mo>=</mo><msub><mi>t</mi><mtext>clk,cap</mtext></msub><mo>−</mo><msub><mi>t</mi><mtext>clk,launch</mtext></msub></mrow><annotation encoding="application/x-tex">t_{\text{skew}} = t_{\text{clk,cap}} - t_{\text{clk,launch}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">skew</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.9012em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk,cap</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.9012em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk,launch</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span></span>）と、クロック自体の時間揺らぎ</td></tr></tbody></table></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「この 6 つで書かれる 2 本の不等式が、デジタル回路設計の絶対法則。1 本目が <strong>Setup 制約（遅すぎ禁止：最長経路チェック）</strong>、2 本目が <strong>Hold 制約（早すぎ禁止：最短経路チェック）</strong>。」</div></div>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>t</mi><mrow><mi>c</mi><mi>q</mi><mo separator="true">,</mo><mi>max</mi><mo>⁡</mo></mrow></msub><mo>+</mo><msub><mi>t</mi><mrow><mtext>comb</mtext><mo separator="true">,</mo><mi>max</mi><mo>⁡</mo></mrow></msub><mo>+</mo><msub><mi>t</mi><mtext>setup</mtext></msub><mo>≤</mo><msub><mi>T</mi><mtext>clk</mtext></msub><mo>+</mo><msub><mi>t</mi><mtext>skew</mtext></msub><mo>−</mo><msub><mi>t</mi><mtext>jitter</mtext></msub><mspace width="2em"/><mtext>（Setup 制約）</mtext></mrow><annotation encoding="application/x-tex">t_{cq,\max} + t_{\text{comb},\max} + t_{\text{setup}} \le T_{\text{clk}} + t_{\text{skew}} - t_{\text{jitter}} \qquad \text{（Setup 制約）}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9012em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">c</span><span class="mord mathnormal mtight" style="margin-right:0.03588em;">q</span><span class="mpunct mtight">,</span><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.9012em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">comb</span></span><span class="mpunct mtight">,</span><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.9221em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">setup</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">skew</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">jitter</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:2em;"></span><span class="mord text"><span class="mord cjk_fallback">（</span><span class="mord">Setup </span><span class="mord cjk_fallback">制約）</span></span></span></span></span></span></div>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>t</mi><mrow><mi>c</mi><mi>q</mi><mo separator="true">,</mo><mi>min</mi><mo>⁡</mo></mrow></msub><mo>+</mo><msub><mi>t</mi><mrow><mtext>comb</mtext><mo separator="true">,</mo><mi>min</mi><mo>⁡</mo></mrow></msub><mo>≥</mo><msub><mi>t</mi><mtext>hold</mtext></msub><mo>+</mo><msub><mi>t</mi><mtext>skew</mtext></msub><mspace width="2em"/><mtext>（Hold 制約）</mtext></mrow><annotation encoding="application/x-tex">t_{cq,\min} + t_{\text{comb},\min} \ge t_{\text{hold}} + t_{\text{skew}} \qquad \text{（Hold 制約）}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9012em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">c</span><span class="mord mathnormal mtight" style="margin-right:0.03588em;">q</span><span class="mpunct mtight">,</span><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.9221em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">comb</span></span><span class="mpunct mtight">,</span><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">hold</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">skew</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:2em;"></span><span class="mord text"><span class="mord cjk_fallback">（</span><span class="mord">Hold </span><span class="mord cjk_fallback">制約）</span></span></span></span></span></span></div>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「なーんだ、ただの足し算じゃん。もし出来上がったチップでタイミング違反が出ちゃったら、クロック周波数を落として <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>clk</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{clk}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> をゆっくりにすれば、Setup も Hold も両方クリアして動くよね！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「……できる夫、Hold 制約の式をもう一回よく見ろ。<strong><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>clk</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{clk}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> はどこにある？</strong>」</div></div>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（；･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「えっ……あ、あれ？ Hold 制約の式には <strong><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>clk</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{clk}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> がどこにも入ってない</strong>……！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「その通りだ。Setup 違反なら『次のクロックエッジに間に合わなかった』だけだから、ボード上でクロックを 3 GHz から 2 GHz へ落とせば動く。<br>だが <strong>Hold 違反は同じクロックエッジの瞬間に新しいデータが次の DFF へ突き抜けて（Shoot-through）古い値を上書きしてしまう現象</strong> だ。クロック周波数を 1 Hz に落としても、1 秒に 1 回確実にぶっ壊れる。<strong>Hold 違反が 1 本でも残ったチップは、文字通りシリコンの文鎮（ゴミ）になる</strong>。」</div></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（ ﾟдﾟ）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「ひえっ……！ しかもよく見ると、受け取り側クロックが遅れて届く（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>skew</mtext></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t_{\text{skew}} \gt 0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">skew</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span></span>）と、Setup の式では右辺が増えて有利になるのに、Hold の式では右辺が増えて逆に厳しくなるお！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「鋭いなやる夫。だから物理設計（配置配線ツール）の現場では、Setup 違反を直すときはゲートを太くしたり論理段数を減らして <strong>速くする</strong> 一方、Hold 違反が出た短い経路にはわざと遅延バッファ（Delay Buffer）を何個も挿して <strong>遅くする</strong> んだ。ここを押さえておくと、第 3 章のクロック網や第 5 章のスキッドバッファの意味が一瞬で分かるぞ。」</div></div>
+<h3 class="chapter-h3">0.2 ゲート遅延の物差し「FO4」と、微細化で牙をむく配線 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">RC</span></span></span></span></span></h3>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「もう一つよく聞く <strong><code>FO4</code></strong> って何だお？ 戦闘機か何かの型番かお？」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「<strong>FO4（Fan-Out of 4：ファンアウト 4 インバータ遅延）</strong>。標準サイズの CMOS インバータ 1 個が、同じサイズのインバータ 4 個を並列に駆動するときの信号伝播遅延。」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「『この加算器は 120 ps です』と言っても、20 年前のプロセスか最新の先端 CMOS かで速さが全然違うだろ？ でも <strong><code>FO4</code> という『インバータ何個分の遅さか』という無次元単位</strong> を使えば、プロセス世代を問わず『この CPU のパイプライン設計がどれだけキツいか』を直接比較できるんだ。」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「現代の高速 CPU（3〜5 GHz 級）の 1 クロック周期 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>clk</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{clk}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> は、おおよそ <strong>15〜20 FO4</strong> に収まる。その内訳を示す。」</div></div>
+<ul class="md-list"><li><strong>クロック＆レジスタ固定費（約 3〜5 FO4）</strong>：DFF の <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>c</mi><mi>q</mi></mrow></msub><mo>+</mo><msub><mi>t</mi><mtext>setup</mtext></msub></mrow><annotation encoding="application/x-tex">t_{cq} + t_{\text{setup}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9012em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">c</span><span class="mord mathnormal mtight" style="margin-right:0.03588em;">q</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.9012em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">setup</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span></span>、クロックのスキューとジッタ、製造バラツキマージンで自動的に消える。</li><li><strong>論理＋配線の実質予算（残り約 10〜15 FO4）</strong>：32-bit 加算器やデータ選択 MUX（マルチプレクサ：複数入力から 1 本を選ぶ電子スイッチ）、制御ロジック、さらにはブロック間の配線遅延まで、<strong>すべてこの 10〜15 FO4 に詰め込まなければならない</strong>。</li></ul>
+<div class="dialogue dialogue-haruhi"><div class="dlg-avatar"><span class="dlg-kaomoji">ﾘ｀д´)</span><span class="dlg-name">涼宮ハルヒ</span></div><div class="dlg-bubble">「ちょっと待ってよ！ インバータたった 10〜15 段分の時間で 1 クロックが終わるの！？ じゃあ配線を引っ張ってる暇なんてないじゃない！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「まさにそこが先端 CMOS の地獄だ。銅やアルミの微細配線には、1 ミクロンあたりの <strong>抵抗 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">r</span></span></span></span></span></strong> と <strong>寄生容量 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span></span></strong> がある。長さ <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span></span> の配線を信号が走る遅延（Elmore 遅延モデル）は、こうなる。」</div></div>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>t</mi><mtext>wire</mtext></msub><mo>≈</mo><mn>0.5</mn><mtext> </mtext><mi>r</mi><mi>c</mi><msup><mi>L</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">t_{\text{wire}} \approx 0.5\, r c L^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">wire</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8641em;"></span><span class="mord">0.5</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">rc</span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（ ﾟдﾟ）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うわっ、長さ <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span></span> の <strong>2 乗</strong> だお！？ 配線が 2 倍長くなったら遅さが 4 倍、10 倍長くなったら 100 倍になるのかお！？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「その通り。しかもトランジスタを微細化するとゲート自体はどんどん速くなるのに、配線は細くなって抵抗 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">r</span></span></span></span></span> が跳ね上がり、隣の線との間隔も狭くなって容量 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span></span> も減らない。今や CPU の遅さは <strong>『トランジスタの遅さ』より『配線 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">RC</span></span></span></span></span> の遅さ』</strong> で決まる場面が山ほどある。<br>だから長い配線には、途中にインバータやバッファを等間隔で差し込む <strong>リピータ挿入（Repeater Insertion）</strong> を行って、区間を小分けにすることで遅延を <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>L</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(L^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span> から線形 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>L</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(L)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord mathnormal">L</span><span class="mclose">)</span></span></span></span></span> に抑え込むんだ。」</div></div>
+<figure class="fig-card"><div class="fig-img-wrap" data-zoom-src="images/cpu_ch0_sta_fo4.png"><img src="images/cpu_ch0_sta_fo4.png" alt="Chapter 0: STA Setup/Hold Timeline, FO4 Gate Delay, and Wire RC" loading="lazy"><span class="zoom-hint">クリックで拡大</span></div><figcaption>図 0-1【第 0 章 基礎図解】：(a) Launch FF → 組み合わせ論理 → Capture FF のタイムチャートと Setup 制約（遅すぎ禁止）・Hold 制約（早すぎ禁止：クロック周期 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>clk</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{clk}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> に無関係）の成立条件、(b) CPU 設計の共通物差し 1 FO4（インバータ 1 個が同サイズ 4 個を駆動する遅延）と 15〜20 FO4 の 1 サイクル予算配分、(c) 配線 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">RC</span></span></span></span></span> による <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>L</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(L^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span> 遅延の悪化とリピータ挿入による線形化。</figcaption></figure>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「図 0-1 で一発で分かったお！ 下の体験デモで Setup 違反と Hold 違反を実際に起こして、クロックを落としても Hold 違反だけ消えないのを自分の目で確かめてみるお！」</div></div>
+<details class="demo-card" data-demo="sta_timing" open><summary><span class="demo-badge">🧪 動かして体感</span><span class="demo-title">STA セットアップ＆ホールド時間・クロックスキュー体感シミュレータ</span><span class="demo-cta">閉じる ▲</span></summary><div class="demo-body"><p class="demo-hint">（　´_ゝ`）「Hold 違反の罠」を押してからクロック周期を遅くしてみろ。Setup と違って絶対に直らないのが体感できるぞ。</p><div class="demo-mount"></div></div></details>
+<h3 class="chapter-h3">0.3 「シミュレーションで動く」と「回路に合成できる」の残酷な壁</h3>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「ふーん、タイミングの話は分かったよ。じゃあ後は Verilog を C 言語みたいにサクッと書けば、合成ツールが魔法みたいに最高速の CPU に変えてくれるんでしょ？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「おい待て、その発想で新人が毎回やらかす <strong>3 大地雷</strong> を先に潰しておくぞ。Verilog はプログラミング言語じゃない。<strong>『どんな DFF と論理ゲートと配線を何本並べるか』を書くハードウェア記述言語（RTL：Register Transfer Level）</strong> だ。」</div></div>
+<ol class="md-list"><li><strong>地雷①：意図しないラッチ生成（Unintended Latch）</strong> <code>always_comb</code>（組み合わせ論理ブロック）の中で <code>if</code> に <code>else</code> を書き忘れたり、<code>case</code> に <code>default</code> がないと、ツールは「条件外のときは前の値を覚えておけ」と解釈し、クロック同期でない <strong>レベル感応ラッチ</strong> を勝手に生やす。これが STA と製造テスト（DFT：出荷前検査のためのスキャン回路）を壊す。<strong>先頭で全出力にデフォルト値を代入する</strong> のがプロの鉄則だ。</li><li><strong>地雷②：1 サイクル内の巨大 MUX と除算器</strong> <code>assign q = a / b;</code> と 1 行書くのはタダだが、32-bit 整数除算を組み合わせ論理で合成すると、何百段もの直列ゲート（数百 FO4）と化け物面積が生成されてタイミングが大破する。深い <code>if-else if</code> 連鎖も、優先順位付き MUX が直列に積み上がってすぐ 15 FO4 予算を吹き飛ばす。</li><li><strong>地雷③：配列の読み出しポートをタダだと思う罠</strong> Verilog で <code>y = rf[a] + rf[b] + rf[c] + rf[d];</code> と書くのは簡単だが、物理シリコンでは配列に読み出しポートを 1 本足すたびに、巨大な <strong>マルチプレクサ（MUX：選択器）</strong> と縦横の配線網が増殖する（第 3 章の「ポート数二乗則」で地獄を見る）。</li></ol>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「この先ずっと使う、安全な合成可能 SystemVerilog の基本型だけここに貼っておく。<strong><code>always_comb</code> はブロッキング代入 <code>=</code> ＋先頭デフォルト値、<code>always_ff</code> はノンブロッキング代入 <code>&lt;=</code></strong>──この 2 行の癖だけは絶対に崩すな。」</div></div>
+<pre class="diagram-pre"><code class="lang-systemverilog">// 合成可能 RTL の基本作法：組み合わせ論理(MUX) と 順序回路(DFF) の明確な分離
+module safe_rtl_pattern (
+  input  logic        clk, rst_n,
+  input  logic        sel_add, valid_in,
+  input  logic [31:0] a, b,
+  output logic [31:0] q_reg
+);
+  logic [31:0] next_val; // 組み合わせ論理の出口（配線）
+
+  always_comb begin
+    next_val = q_reg;    // ★先頭デフォルト代入でラッチ生成を物理的に防ぐ
+    if (valid_in) begin
+      next_val = sel_add ? (a + b) : (a &amp; b); // 32-bit 2:1 MUX + 加算器/AND
+    end
+  end
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) q_reg &lt;= 32&#x27;d0;    // ★順序回路は必ずノンブロッキング代入 &lt;=
+    else        q_reg &lt;= next_val; // クロック立ち上がりで 32 個の DFF に一斉格納
+  end
+endmodule</code></pre>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「なるほど！ <code>always_comb</code> が DFF と DFF の間に挟まるゲートと MUX で、<code>always_ff</code> がその両端の DFF そのものなんだおな！ これで武器は揃った、第 1 章の本物の CPU 設計へ突撃するお！」</div></div>
+<hr class="section-divider"><nav class="pager" aria-label="章ナビゲーション"><a class="pager-card pager-prev" href="index.html"><span class="pager-dir">← 前のページ</span><span class="pager-title">🏠 表紙・全体ロードマップ</span></a><a class="pager-card pager-home" href="index.html">📚 表紙・目次</a><a class="pager-card pager-next" href="ch01.html"><span class="pager-dir">次のページ →</span><span class="pager-title">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</span></a></nav>
+    </main>
+  </div>
+
+  <div id="lightbox" role="dialog" aria-modal="true">
+    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-cap"></div>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    // Theme toggle
+    const themeBtn = document.getElementById('theme-toggle');
+    const savedTheme = localStorage.getItem('cpu-theme') || 'light';
+    root.setAttribute('data-theme', savedTheme);
+    themeBtn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('cpu-theme', next);
+      themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+      window.dispatchEvent(new CustomEvent('cpu-theme-change', { detail: { theme: next } }));
+    });
+
+    // Mobile TOC toggle
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('menu-toggle').addEventListener('click', () => sidebar.classList.toggle('open'));
+    sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => sidebar.classList.remove('open')));
+
+    // Reading progress (& ScrollSpy on all.html)
+    const bar = document.getElementById('progress-bar');
+    const isAllPage = document.body.classList.contains('all-page');
+    const headings = isAllPage ? Array.from(document.querySelectorAll('h2.chapter-h2')) : [];
+    const tocLinks = isAllPage ? Array.from(document.querySelectorAll('.toc-link[href^="#"]')) : [];
+    window.addEventListener('scroll', () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = (maxScroll > 0 ? (window.scrollY / maxScroll) * 100 : 0) + '%';
+      if (isAllPage && headings.length) {
+        let cur = headings[0]?.id;
+        for (const h of headings) {
+          if (h.getBoundingClientRect().top <= 110) cur = h.id;
+        }
+        tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+      }
+    }, { passive: true });
+
+    // Lightbox (copies already KaTeX-rendered figcaption HTML!)
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+    const lbCap = document.getElementById('lightbox-cap');
+    document.querySelectorAll('.fig-img-wrap').forEach(wrap => {
+      wrap.addEventListener('click', () => {
+        lbImg.src = wrap.dataset.zoomSrc;
+        const figcap = wrap.closest('figure')?.querySelector('figcaption');
+        lbCap.innerHTML = figcap ? figcap.innerHTML : '';
+        lb.classList.add('open');
+      });
+    });
+    lb.addEventListener('click', e => { if (e.target.tagName !== 'A') lb.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  </script>
+  <script defer src="demos.js"></script>
+</body>
+</html>

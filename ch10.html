@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第10章：デナード則の終焉・電力の壁・物理サインオフ・チップレット最前線 | やる夫で学ぶ CPU 回路</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VQHZ99LZFJ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VQHZ99LZFJ');
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --yaruo-bg: #fffbeb;
+      --yaruo-border: #f59e0b;
+      --yaruo-badge: #b45309;
+      --yaranaio-bg: #eef2ff;
+      --yaranaio-border: #4f46e5;
+      --yaranaio-badge: #3730a3;
+      --nagato-bg: #f5f3ff;
+      --nagato-border: #8b5cf6;
+      --nagato-badge: #6d28d9;
+      --dekiruo-bg: #ecfdf5;
+      --dekiruo-border: #10b981;
+      --dekiruo-badge: #047857;
+      --haruhi-bg: #fff1f2;
+      --haruhi-border: #f43f5e;
+      --haruhi-badge: #be123c;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --inline-code-bg: #e2e8f0;
+      --inline-code-fg: #b91c1c;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --yaruo-bg: #292013;
+      --yaruo-border: #d97706;
+      --yaruo-badge: #fbbf24;
+      --yaranaio-bg: #171d36;
+      --yaranaio-border: #6366f1;
+      --yaranaio-badge: #a5b4fc;
+      --nagato-bg: #1f1735;
+      --nagato-border: #8b5cf6;
+      --nagato-badge: #c4b5fd;
+      --dekiruo-bg: #0e241d;
+      --dekiruo-border: #10b981;
+      --dekiruo-badge: #6ee7b7;
+      --haruhi-bg: #2b1319;
+      --haruhi-border: #f43f5e;
+      --haruhi-badge: #fda4af;
+      --code-bg: #020617;
+      --code-fg: #e2e8f0;
+      --inline-code-bg: #1e293b;
+      --inline-code-fg: #fca5a5;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.78;
+      font-size: 15.5px;
+    }
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981);
+      z-index: 1000; transition: width 0.08s linear;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 500;
+      height: 54px; padding: 0 18px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-link {
+      display: flex; align-items: center; gap: 9px;
+      text-decoration: none; color: var(--text); min-width: 0;
+    }
+    .brand-link:hover { text-decoration: none; opacity: 0.88; }
+    .brand {
+      font-weight: 800; font-size: 14.5px; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .edition-pill {
+      font-size: 10.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 999px;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+      white-space: nowrap;
+    }
+    [data-theme="dark"] .edition-pill { background: #052e16; color: #86efac; border-color: #166534; }
+    .topbar-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5.5px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .btn-primary:hover { opacity: 0.92; color: #fff; }
+    #menu-toggle { display: none; }
+
+    .layout {
+      max-width: 1380px; margin: 0 auto;
+      display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px;
+      padding: 24px 24px 80px;
+    }
+    .sidebar {
+      position: sticky; top: 74px; max-height: calc(100vh - 94px);
+      overflow-y: auto; padding: 16px 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; box-shadow: var(--shadow);
+    }
+    .sidebar-title {
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); margin: 0 0 8px 8px;
+    }
+    .sidebar-sep { border: none; border-top: 1px solid var(--border); margin: 10px 4px; }
+    .toc-link {
+      display: block; padding: 6px 10px; margin: 2px 0;
+      border-radius: 8px; text-decoration: none;
+      color: var(--text-muted); font-size: 12.6px; line-height: 1.4;
+      border-left: 3px solid transparent; transition: all 0.15s;
+    }
+    .toc-link:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+    .toc-link.active {
+      background: var(--accent-soft); color: var(--accent);
+      border-left-color: var(--accent); font-weight: 700;
+    }
+
+    .content {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 34px 44px 52px;
+      box-shadow: var(--shadow); min-width: 0;
+    }
+    .breadcrumb {
+      font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .doc-title {
+      font-size: 27px; line-height: 1.3; margin: 0 0 8px;
+      background: linear-gradient(120deg, #1d4ed8, #0f766e);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    [data-theme="dark"] .doc-title {
+      background: linear-gradient(120deg, #60a5fa, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .doc-subtitle { font-size: 15px; color: var(--text-muted); font-weight: 600; margin: 0 0 22px; }
+    .chapter-h2 {
+      font-size: 23px; margin: 6px 0 8px; padding-bottom: 8px;
+      border-bottom: 2px solid var(--accent); scroll-margin-top: 72px;
+    }
+    .all-page .chapter-h2 { margin-top: 42px; }
+    .chapter-tagline {
+      font-size: 14px; font-weight: 700; color: var(--accent);
+      margin: -2px 0 18px;
+    }
+    .chapter-h3 { font-size: 17.5px; margin: 28px 0 10px; color: var(--text); }
+    .section-divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+    .md-p { margin: 12px 0; }
+    .md-list { margin: 10px 0 16px; padding-left: 24px; }
+    .md-list li { margin: 6px 0; }
+    .md-list ul { margin: 6px 0; padding-left: 20px; }
+    code {
+      background: var(--inline-code-bg); color: var(--inline-code-fg);
+      padding: 1.5px 5.5px; border-radius: 5px; font-size: 0.89em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Cover Cast & Chapter Cards */
+    .cast-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin: 18px 0 24px;
+    }
+    .cast-card {
+      padding: 13px 15px;
+      border-radius: 12px; border: 1px solid var(--border);
+    }
+    .cast-card.yaruo { background: var(--yaruo-bg); border-color: var(--yaruo-border); }
+    .cast-card.yaranaio { background: var(--yaranaio-bg); border-color: var(--yaranaio-border); }
+    .cast-card.nagato { background: var(--nagato-bg); border-color: var(--nagato-border); }
+    .cast-card.dekiruo { background: var(--dekiruo-bg); border-color: var(--dekiruo-border); }
+    .cast-card.haruhi { background: var(--haruhi-bg); border-color: var(--haruhi-border); }
+    .cast-title { font-weight: 800; font-size: 13.8px; margin-bottom: 4px; }
+    .cast-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+
+    .hero-actions {
+      display: flex; gap: 12px; flex-wrap: wrap; margin: 18px 0 26px;
+    }
+    .hero-actions .btn { padding: 10px 18px; font-size: 14px; border-radius: 10px; }
+
+    .chap-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px; margin: 16px 0 24px;
+    }
+    .chap-card {
+      display: block; padding: 16px 18px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: all 0.16s ease;
+    }
+    .chap-card:hover {
+      border-color: var(--accent); transform: translateY(-2px);
+      box-shadow: var(--shadow); text-decoration: none;
+    }
+    .chap-num {
+      font-size: 11px; font-weight: 800; color: var(--accent);
+      letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;
+    }
+    .chap-name { font-size: 14.5px; font-weight: 800; line-height: 1.4; margin-bottom: 6px; }
+    .chap-sub { font-size: 12.2px; color: var(--text-muted); line-height: 1.5; }
+
+    /* Prev / Next Chapter Footer */
+    .pager {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px;
+      margin-top: 42px; padding-top: 24px; border-top: 1px solid var(--border);
+      align-items: stretch;
+    }
+    .pager-card {
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 13px 16px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: all 0.15s;
+    }
+    .pager-card:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .pager-next { text-align: right; }
+    .pager-home { align-items: center; padding: 13px 18px; font-weight: 700; font-size: 13px; }
+    .pager-dir { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 3px; }
+    .pager-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+
+    /* Speech Cards: 5-character Yaruo-thread style */
+    .dialogue {
+      margin: 12px 0; border-radius: 11px; padding: 11px 16px;
+      border-left: 4px solid; box-shadow: 0 1px 8px rgba(0,0,0,0.03);
+    }
+    .dialogue-yaruo { background: var(--yaruo-bg); border-color: var(--yaruo-border); }
+    .dialogue-yaranaio { background: var(--yaranaio-bg); border-color: var(--yaranaio-border); }
+    .dialogue-nagato { background: var(--nagato-bg); border-color: var(--nagato-border); }
+    .dialogue-dekiruo { background: var(--dekiruo-bg); border-color: var(--dekiruo-border); }
+    .dialogue-haruhi { background: var(--haruhi-bg); border-color: var(--haruhi-border); }
+    .dlg-avatar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .dlg-kaomoji {
+      font-family: "MS PGothic", "ＭＳ Ｐゴシック", ui-monospace, Menlo, Consolas, monospace;
+      font-weight: 700; font-size: 13px; padding: 1px 7px;
+      border-radius: 6px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .dlg-name { font-size: 12.5px; font-weight: 800; }
+    .dialogue-yaruo .dlg-name { color: var(--yaruo-badge); }
+    .dialogue-yaranaio .dlg-name { color: var(--yaranaio-badge); }
+    .dialogue-nagato .dlg-name { color: var(--nagato-badge); }
+    .dialogue-dekiruo .dlg-name { color: var(--dekiruo-badge); }
+    .dialogue-haruhi .dlg-name { color: var(--haruhi-badge); }
+    .dlg-bubble { font-size: 15px; line-height: 1.72; }
+
+    .callout {
+      margin: 18px 0; padding: 14px 18px; border-radius: 10px;
+      border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .callout-badge {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--accent); margin-bottom: 6px;
+    }
+    .callout-tip { border-left-color: #0d9488; background: #f0fdfa; }
+    .callout-tip .callout-badge { color: #0f766e; }
+    [data-theme="dark"] .callout-tip { background: #042f2e; border-left-color: #2dd4bf; }
+    [data-theme="dark"] .callout-tip .callout-badge { color: #5eead4; }
+
+    .diagram-pre {
+      background: var(--code-bg); color: var(--code-fg);
+      padding: 16px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 12.5px; line-height: 1.5; margin: 16px 0;
+    }
+    .diagram-pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .mermaid-card {
+      background: #ffffff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin: 20px 0; overflow-x: auto; text-align: center;
+    }
+
+    .math-display {
+      overflow-x: auto; padding: 12px 16px; margin: 16px 0;
+      background: var(--surface-2); border-radius: 10px; text-align: center;
+    }
+    .katex { font-size: 1.04em; }
+
+    .fig-card {
+      margin: 24px 0; padding: 14px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .fig-img-wrap {
+      position: relative; cursor: zoom-in; background: #ffffff;
+      border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+    .fig-img-wrap img {
+      max-width: 100%; height: auto; display: block; margin: 0 auto;
+      transition: transform 0.2s ease;
+    }
+    .fig-img-wrap:hover img { transform: scale(1.008); }
+    .zoom-hint {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(15, 23, 42, 0.78); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .fig-img-wrap:hover .zoom-hint { opacity: 1; }
+    .fig-card figcaption {
+      margin-top: 10px; font-size: 13px; color: var(--text-muted); line-height: 1.65;
+    }
+
+    .table-wrap { overflow-x: auto; margin: 18px 0; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { background: var(--surface-2); font-weight: 700; padding: 10px 12px; border-bottom: 2px solid var(--border); }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    .drill-details {
+      margin: 8px 0 22px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface-2); overflow: hidden;
+    }
+    .drill-details summary {
+      padding: 10px 16px; cursor: pointer; font-weight: 700; font-size: 13.5px;
+      background: var(--accent-soft); color: var(--accent); user-select: none;
+    }
+    .drill-details summary:hover { opacity: 0.9; }
+    .drill-body { padding: 12px 18px 14px; background: var(--surface); border-top: 1px solid var(--border); }
+
+    /* Interactive Toggleable Demo Cards */
+    .demo-card {
+      margin: 22px 0; border: 1.5px solid var(--accent); border-radius: 12px;
+      background: var(--surface); overflow: hidden; box-shadow: var(--shadow);
+    }
+    .demo-card summary {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 12px 16px; cursor: pointer; user-select: none; list-style: none;
+      background: var(--accent-soft); transition: filter 0.15s;
+    }
+    .demo-card summary::-webkit-details-marker { display: none; }
+    .demo-card summary:hover { filter: brightness(0.97); }
+    .demo-badge {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #ffffff;
+      flex-shrink: 0;
+    }
+    .demo-title { font-weight: 800; font-size: 14.5px; color: var(--text); flex: 1; min-width: 180px; }
+    .demo-cta {
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--accent);
+      background: var(--surface); flex-shrink: 0;
+    }
+    .demo-body { padding: 14px 16px 16px; border-top: 1px solid var(--border); background: var(--surface); }
+    .demo-hint {
+      margin: 0 0 12px; font-size: 13px; color: var(--text-muted);
+      background: var(--surface-2); padding: 8px 12px; border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+    .demo-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .demo-group {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 5px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .demo-group-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-right: 2px; }
+    .demo-btn {
+      font-family: inherit; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .demo-btn:hover { border-color: var(--accent); }
+    .demo-btn.is-active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .demo-btn.is-danger { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+    .demo-btn.is-success { background: #15803d; color: #ffffff; border-color: #15803d; }
+    .demo-slider-wrap {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .demo-slider-wrap input[type="range"] { width: 125px; accent-color: var(--accent); cursor: pointer; }
+    .demo-val {
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 800;
+      color: var(--accent); min-width: 58px; text-align: right;
+    }
+    .demo-bit-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .demo-bit-btn {
+      width: 38px; height: 40px; border-radius: 8px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: "JetBrains Mono", monospace; font-weight: 800; line-height: 1.1;
+    }
+    .demo-bit-btn small { font-size: 9px; font-weight: 600; opacity: 0.75; }
+    .demo-bit-btn.bit-1 { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+    .demo-bit-btn.bit-0 { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    [data-theme="dark"] .demo-bit-btn.bit-1 { background: #1e3a8a; border-color: #60a5fa; color: #dbeafe; }
+    [data-theme="dark"] .demo-bit-btn.bit-0 { background: #7f1d1d; border-color: #f87171; color: #fee2e2; }
+    .demo-canvas-wrap {
+      width: 100%; border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .demo-canvas { display: block; width: 100%; }
+    .demo-split {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: stretch;
+    }
+    .demo-metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .demo-metric {
+      padding: 8px 11px; border-radius: 8px; background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .demo-metric-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .demo-metric-val {
+      font-family: "JetBrains Mono", monospace; font-size: 14.5px; font-weight: 800;
+      color: var(--text); margin-top: 2px;
+    }
+    .demo-metric.is-pass { border-color: #16a34a; background: rgba(22,163,74,0.10); }
+    .demo-metric.is-pass .demo-metric-val { color: #15803d; }
+    [data-theme="dark"] .demo-metric.is-pass .demo-metric-val { color: #4ade80; }
+    .demo-metric.is-fail { border-color: #dc2626; background: rgba(220,38,38,0.10); }
+    .demo-metric.is-fail .demo-metric-val { color: #dc2626; }
+    [data-theme="dark"] .demo-metric.is-fail .demo-metric-val { color: #f87171; }
+    .demo-metric.is-warn { border-color: #ea580c; background: rgba(234,88,12,0.10); }
+    .demo-metric.is-warn .demo-metric-val { color: #c2410c; }
+    [data-theme="dark"] .demo-metric.is-warn .demo-metric-val { color: #fb923c; }
+    .demo-note {
+      margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.8px; line-height: 1.55;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .demo-note.is-pass { border-left: 4px solid #16a34a; }
+    .demo-note.is-fail { border-left: 4px solid #dc2626; }
+    .demo-note.is-warn { border-left: 4px solid #ea580c; }
+    @media (max-width: 680px) {
+      .demo-split { grid-template-columns: 1fr; }
+      .demo-slider-wrap input[type="range"] { width: 100px; }
+    }
+
+    #lightbox {
+      display: none; position: fixed; inset: 0; z-index: 2000;
+      background: rgba(2, 6, 23, 0.92); padding: 28px;
+      flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 96vw; max-height: 82vh; border-radius: 8px;
+      background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    #lightbox-cap {
+      color: #e2e8f0; font-size: 13.5px; max-width: 980px; text-align: center; line-height: 1.6;
+    }
+    #lightbox-cap a { color: #93c5fd; }
+    #lightbox-cap code { background: #1e293b; color: #fca5a5; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; padding: 14px 12px 60px; }
+      .content { padding: 22px 16px 40px; }
+      #menu-toggle { display: inline-flex; }
+      .sidebar {
+        display: none; position: fixed; top: 54px; left: 0; right: 0;
+        max-height: 70vh; z-index: 490; border-radius: 0 0 14px 14px;
+      }
+      .sidebar.open { display: block; }
+      .edition-pill, .hide-sm { display: none !important; }
+      .dialogue { padding: 12px 14px; }
+      .pager { grid-template-columns: 1fr; }
+      .pager-next { text-align: left; }
+    }
+</style>
+</head>
+<body class="">
+  <div id="progress-bar"></div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menu-toggle" class="btn">☰ 目次</button>
+      <a class="brand-link" href="index.html">
+        <span class="brand">やる夫で学ぶ CPU 回路【全10章】</span>
+      </a>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn hide-sm" href="all.html">📄 全章表示</a>
+      <a class="btn hide-sm" href="yaruo_cpu_circuit.md" download>MD</a>
+      <button id="theme-toggle" class="btn" title="ダーク／ライト切替">🌙</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="目次">
+      <div class="sidebar-title">Chapters / 章別目次</div>
+<a class="toc-link" href="index.html">🏠 表紙・全体ロードマップ</a>
+<a class="toc-link" href="ch00.html">第0章：CPU 回路屋の 5 分サバイバル基礎</a>
+<a class="toc-link" href="ch01.html">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</a>
+<a class="toc-link" href="ch02.html">第2章：演算器（ALU）の回路物理 ── なぜ 32-bit 加算器は遅く、どう速くするか</a>
+<a class="toc-link" href="ch03.html">第3章：レジスタファイル・6T / 8T SRAM マクロ・クロック分配網</a>
+<a class="toc-link" href="ch04.html">第4章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</a>
+<a class="toc-link" href="ch05.html">第5章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ）</a>
+<a class="toc-link" href="ch06.html">第6章：L1 / L2 キャッシュとメモリ階層の実回路設計</a>
+<a class="toc-link" href="ch07.html">第7章：スーパースカラ ＆ Out-of-Order（OoO）実行の実ハードウェア</a>
+<a class="toc-link" href="ch08.html">第8章：分岐予測と投機実行のハードウェア ── パイプラインを絶対に空にするな</a>
+<a class="toc-link" href="ch09.html">第9章：データ並列と AI 時代の演算ハードウェア（SIMD・RVV・シストリックアレイ）</a>
+<a class="toc-link active" href="ch10.html">第10章：デナード則の終焉・電力の壁・物理サインオフ・チップレット最前線</a>
+<a class="toc-link" href="appendix.html">📊 比較表・卒業ドリル(20問)・参考文献</a>
+<hr class="sidebar-sep">
+<a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>
+    </nav>
+    <main class="content">
+      <div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>第 10 章</span></div><h2 id="sec-1" class="chapter-h2">第10章：デナード則の終焉・電力の壁・物理サインオフ・チップレット最前線</h2>
+<p class="chapter-tagline">── 動的電力 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><msup><mi>V</mi><mn>2</mn></msup><mi>f</mi></mrow><annotation encoding="application/x-tex">CV^2f</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0085em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span></span></span></span></span> とダークシリコン、RTL から物理サインオフ（OCV・IR ドロップ・CTS）、チップレット UCIe とメモリ I/O への合流 ──</p>
+<h3 class="chapter-h3">10.1 デナード則の終焉と電力の壁 ── <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mi>α</mi><mi>C</mi><msup><mi>V</mi><mn>2</mn></msup><mi>f</mi><mo>+</mo><msub><mi>I</mi><mtext>leak</mtext></msub><mi>V</mi></mrow><annotation encoding="application/x-tex">P = \alpha C V^2 f + I_{\text{leak}} V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0085em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07847em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">leak</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.22222em;">V</span></span></span></span></span> とダークシリコン</h3>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「いよいよ最終章だお！ ……なあやらない夫、前から不思議だったんだけどさ、1990 年代から 2004 年くらいまで CPU のクロックって <code>100 MHz → 1 GHz → 3.8 GHz</code> って倍々ゲームで上がってたのに、<strong>なんで 20 年経った今でも <code>5〜6 GHz</code> 付近でずっと止まってる</strong> んだお？ 微細化すれば <code>20 GHz</code> とか <code>50 GHz</code> の CPU も作れそうなもんじゃね？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「そこが現代のすべての半導体設計者を縛り付けている絶対的な物理法則、<strong>『デナード則の終焉（End of Dennard Scaling）』と『電力の壁（Power Wall）』</strong> だ！」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「CMOS チップ全体の消費電力は、回路ノードの負荷容量 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mtext>load</mtext></msub></mrow><annotation encoding="application/x-tex">C_{\text{load}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">load</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> を充放電する <strong>動的電力（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>dyn</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{dyn}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">dyn</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span></span>）</strong> と、トランジスタ OFF 時の漏れ電流による <strong>静的リーク電力（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>stat</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{stat}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">stat</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>）</strong> の和で決まる。」</div></div>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mtext>total</mtext></msub><mo>=</mo><msub><mi>P</mi><mtext>dyn</mtext></msub><mo>+</mo><msub><mi>P</mi><mtext>stat</mtext></msub><mo>=</mo><mi>α</mi><msub><mi>C</mi><mtext>load</mtext></msub><msubsup><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow><mn>2</mn></msubsup><mi>f</mi><mo>+</mo><msub><mi>I</mi><mtext>leak</mtext></msub><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_{\text{total}} = P_{\text{dyn}} + P_{\text{stat}} = \alpha C_{\text{load}} V_{DD}^2 f + I_{\text{leak}} V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">total</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">dyn</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">stat</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1111em;vertical-align:-0.247em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">load</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-2.453em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07847em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">leak</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></div>
+<ul class="md-list"><li><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span></span>：<strong>スイッチング活動率</strong>（1 クロックあたり 0↔1 反転するノードの割合）</li><li><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mtext>load</mtext></msub></mrow><annotation encoding="application/x-tex">C_{\text{load}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">load</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>：ゲートと配線の総負荷容量</li><li><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>：電源電圧（<strong>二乗で効く！</strong>）</li><li><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span></span></span></span></span>：クロック周波数</li><li><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mtext>leak</mtext></msub></mrow><annotation encoding="application/x-tex">I_{\text{leak}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07847em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">leak</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>：OFF 状態の MOSFET からじわじわ漏れ続けるサブスレッショルドリーク電流</li></ul>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「1974 年に <strong>Robert Dennard</strong> が見抜いた <strong>デナード則</strong> の黄金期（1974〜2004 年）には、トランジスタの寸法を <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mi>κ</mi></mrow><annotation encoding="application/x-tex">1/\kappa</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mord mathnormal">κ</span></span></span></span></span> に縮めるたびに、<strong>電源電圧 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> も一緒に <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mi>κ</mi></mrow><annotation encoding="application/x-tex">1/\kappa</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mord mathnormal">κ</span></span></span></span></span> へ下げられた</strong>（<code>5 V → 3.3 V → 1.8 V → 1.2 V</code>）。<br>するとトランジスタ数が面積あたり <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>κ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\kappa^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">κ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span> 倍に増えても、1 個あたりの電力が <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><msup><mi>κ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">1/\kappa^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mord"><span class="mord mathnormal">κ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span> に下がるため、<strong>チップの電力密度（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mtext>W/mm</mtext><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\text{W/mm}^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.204em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord text"><span class="mord">W/mm</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.954em;"><span style="top:-3.2029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span>）を一定の涼しい水準に保ったままクロック周波数 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span></span></span></span></span> をどんどん上げられた</strong> んだ！」</div></div>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「じゃあ、そのまま電圧 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> を <code>0.5 V → 0.2 V → 0.1 V</code> って下げ続ければ、ずっと <code>50 GHz</code> までいけたんじゃないの？」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「そこに <strong>熱力学（ボルツマン統計）の物理的な底</strong> が立ちはだかった。<br><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> を下げても高速なスイッチング電流を維持するには、トランジスタが ON し始める <strong>しきい値電圧 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mtext>th</mtext></msub></mrow><annotation encoding="application/x-tex">V_{\text{th}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">th</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></strong> も同時に下げなければならない。<br>しかし室温（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>300</mn><mtext> </mtext><mtext>K</mtext></mrow><annotation encoding="application/x-tex">T = 300\,\text{K}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">300</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">K</span></span></span></span></span></span>）における熱電圧 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>T</mi></msub><mo>=</mo><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mi mathvariant="normal">/</mi><mi>q</mi><mo>≈</mo><mn>26</mn><mtext> </mtext><mtext>mV</mtext></mrow><annotation encoding="application/x-tex">V_T = k_B T / q \approx 26\,\text{mV}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.03148em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.05017em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.03588em;">q</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">26</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">mV</span></span></span></span></span></span> の物理限界（サブスレッショルドスイング限界 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>60</mn><mtext> </mtext><mtext>mV/dec</mtext></mrow><annotation encoding="application/x-tex">\ge 60\,\text{mV/dec}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">60</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">mV/dec</span></span></span></span></span></span>）により、<strong><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mtext>th</mtext></msub></mrow><annotation encoding="application/x-tex">V_{\text{th}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">th</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> をわずか <code>60〜100 mV</code> 下げるだけで、OFF 時のリーク電流 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mtext>leak</mtext></msub><mo>∝</mo><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo>−</mo><msub><mi>V</mi><mtext>th</mtext></msub><mi mathvariant="normal">/</mi><mi>n</mi><msub><mi>V</mi><mi>T</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">I_{\text{leak}} \propto \exp(-V_{\text{th}} / n V_T)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07847em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">leak</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">exp</span><span class="mopen">(</span><span class="mord">−</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">th</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord mathnormal">n</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span> が約 10 倍へ指数関数的に爆発</strong> する！」</div></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（ ﾟдﾟ）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「ひえええ！！ スイッチを切ったつもりでも、熱で暴れた電子が堤防（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mtext>th</mtext></msub></mrow><annotation encoding="application/x-tex">V_{\text{th}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">th</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>）を飛び越えてダダ漏れになっちまうのかお！！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「結果、2005 年ごろに <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> は <strong><code>~0.7〜1.0 V</code> の底へ貼り付いて下げ止まった</strong>。<br><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> が下がらないのにクロック <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span></span></span></span></span> だけを <code>4 GHz → 8 GHz</code> へ上げようとすると（高速動作のため <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> も少し盛らねばならず）、<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>∝</mo><msubsup><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow><mn>2</mn></msubsup><mi>f</mi></mrow><annotation encoding="application/x-tex">P \propto V_{DD}^2 f</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0894em;vertical-align:-0.2753em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4247em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2753em;"><span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span></span></span></span></span> で消費電力が <strong><code>300〜500 W</code> 超</strong> へ突き抜け、チップの熱密度が <strong>ホットプレートどころかロケットノズル級</strong> に達して物理的に冷やせなくなったんだ！（<strong>図 10-1(a)</strong>）」</div></div>
+<div class="dialogue dialogue-haruhi"><div class="dlg-avatar"><span class="dlg-kaomoji">ﾘ*´∀｀)</span><span class="dlg-name">涼宮ハルヒ</span></div><div class="dlg-bubble">「なるほどね！ それで 2005 年以降、CPU メーカーは『単一コアのクロック勝負』を諦めて、<strong>マルチコア化</strong> とか <strong>省電力回路</strong> に舵を切ったってわけ！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「その通り。しかもトランジスタ数だけは今も増え続けるから、チップ全体の電源容量（TDP）が足りず <strong>『チップに載せた回路のすべてを同時に全力稼働させることはできない（使わないブロックは電気を止める）』</strong> という <strong>ダークシリコン（Dark Silicon）時代</strong> に突入した。<br>そこで現代 CPU の電力設計は、次の <strong>3 本柱</strong> で <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>dyn</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{dyn}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">dyn</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span></span> と <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>stat</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{stat}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">stat</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> を徹底的に叩き潰しているんだ。」</div></div>
+<ol class="md-list"><li><strong>クロックゲーティング（Clock Gating）</strong>：演算していないブロックへ行くクロックの根元を、専用の <strong>ICG（Integrated Clock Gating）セル</strong>（第 3 章 3.3 節のグリッチ防止ラッチ内蔵 AND）でバツンと止める！ これにより <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>→</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\alpha \to 0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span></span> になり、FF とクロック網の動的電力を根こそぎ削る。</li><li><strong>パワーゲーティング（Power Gating）</strong>：しばらく使わない CPU コアや SIMD ユニットの電源ライン自体を、高 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mtext>th</mtext></msub></mrow><annotation encoding="application/x-tex">V_{\text{th}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">th</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> の太い <strong>スリープトランジスタ（電源遮断スイッチ）</strong> で物理的に切り離し、<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mtext>leak</mtext></msub></mrow><annotation encoding="application/x-tex">I_{\text{leak}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07847em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">leak</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> までほぼゼロへ落とす！</li><li><strong>DVFS（Dynamic Voltage and Frequency Scaling：動的電圧・周波数スケーリング）</strong>：負荷に応じて <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> と <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span></span></span></span></span> をリアルタイムに連動上下させる。おおまかに <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>∝</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">f \propto V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> なので、動的電力は <strong><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>dyn</mtext></msub><mo>∝</mo><msubsup><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow><mn>3</mn></msubsup></mrow><annotation encoding="application/x-tex">P_{\text{dyn}} \propto V_{DD}^3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">dyn</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0894em;vertical-align:-0.2753em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4247em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2753em;"><span></span></span></span></span></span></span></span></span></span></span>（三乗！）</strong> で効く！ <strong>クロックと電圧をたった <code>20%</code> 下げるだけで、消費電力は <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.</mn><msup><mn>8</mn><mn>3</mn></msup><mo>=</mo><mn mathvariant="bold">0.512</mn></mrow><annotation encoding="application/x-tex">0.8^3 = \mathbf{0.512}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">0.</span><span class="mord"><span class="mord">8</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord"><span class="mord mathbf">0.512</span></span></span></span></span></span>（ほぼ半減！）</strong> になるんだ！</li></ol>
+<hr class="section-divider">
+<h3 class="chapter-h3">10.2 RTL シミュレーション通過 ≠ テープアウト合格 ── 物理設計サインオフの現実</h3>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「ふう、電源管理までバッチリ学んだお！ よし、これで俺も Verilog で RISC-V CPU を書いて、テストベンチで全テスト PASS させたら、あとは工場へデータ（テープアウト）を送ってチップ完成だおな！！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「……おいやる夫。プロの半導体エンジニアの前でそれを言ったら、笑われるぞ。<br><strong>RTL シミュレーションが 100% PASS した瞬間というのは、チップ完成までの道のりのまだ折り返し地点にも届いていない</strong> んだ。」</div></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（；＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「えっ！？ なんでだお！？ 論理もタイミングも Verilog でちゃんと動いたのに！？」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「RTL シミュレーションは『理想的なゼロ遅延の銅線』『全 FF へ 0.000 ps 誤差で届く理想クロック』『常に 100% 一定の理想電源電圧』『ばらつきゼロの理想トランジスタ』を仮定した <strong>おとぎ話の世界</strong> だ。<br>実チップのマスクデータ（<strong>GDSII</strong>）を作る前には、<strong>図 10-1(b)</strong> の <strong>RTL-to-Signoff（物理設計・最終検証）フロー</strong> をすべて突破しなければならない。」</div></div>
+<ol class="md-list"><li><strong>論理合成（Logic Synthesis）</strong>：Verilog の RTL コードを、NAND・NOR・INV・DFF といった物理標準セル（Standard Cell）の接続リスト（ゲートレベルネットリスト）へ翻訳する。</li><li><strong>フロアプラン ＆ 電源網（Floorplan &amp; PDN）</strong>：チップの平面上に L1/L2 SRAM マクロ・ALU・制御ロジックの大枠配置と、太い電源・GND 格子網（PDN）を設計する。</li><li><strong>配置・クロックツリー合成（CTS）・配線（P&amp;R：Place &amp; Route）</strong>：数百万個の標準セルを配置し、全 FF へ同時刻（ゼロスキュー目標）でクロックを配る <strong>CTS（Clock Tree Synthesis：チップ総電力の <code>20〜40%</code> を占める巨大クロック網がここで確定！）</strong> を行ったあと、10〜15 層以上に積み重なった超極細の金属配線（Metal 層）で数千万本の結線を引く。先端ノードでは <strong>トランジスタのスイッチ遅延より、細長い銅配線の寄生抵抗 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi></mrow><annotation encoding="application/x-tex">R</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.00773em;">R</span></span></span></span></span> と寄生容量 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span></span></span></span></span> による配線 RC 遅延がクリティカルパスの半分以上を支配する</strong>！</li><li><strong>寄生 RC 抽出（PEX：Parasitic Extraction）</strong>：配置配線が終わった実レイアウトから、全配線の 3 次元的な抵抗 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi></mrow><annotation encoding="application/x-tex">R</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.00773em;">R</span></span></span></span></span>・対地容量 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span></span></span></span></span>・隣線との結合容量 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">C_c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">c</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>（クロストークによる遅延悪化・ノイズ）をすべて数値抽出する。</li><li><strong>最終サインオフ STA・DRC/LVS（Physical Signoff）</strong>：第 0 章（0.1 節）で学んだ Setup / Hold チェックを、実配線 RC と実クロックツリーの上で <strong>3 大物理悪魔</strong> を乗せて全パス 1 本残らず合格させ（違反があれば <strong>ECO：局所的な設計修正パッチ</strong> で潰す）、さらに製造ルール違反がないか調べる <strong>DRC（Design Rule Check）</strong> と回路図との完全一致を確認する <strong>LVS（Layout Versus Schematic）</strong> を通過して初めて GDSII テープアウトとなる！</li></ol>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「この最終サインオフ STA で Verilog 初心者が真っ青になる <strong>3 大物理悪魔</strong> を覚えておけ！」</div></div>
+<ul class="md-list"><li><strong>悪魔① PVT コーナー（Process / Voltage / Temperature）</strong>：<ul><li>工場の製造ばらつきで遅いチップ（SS：Slow-Slow）・速いチップ（FF：Fast-Fast）、電圧の上下（±5〜10%）、温度（<code>-40℃</code>〜<code>125℃</code>）という何十通りもの最悪条件すべてで Setup も Hold も同時に満たさなければならない！</li><li>（ちなみに先端 CMOS では、低温のほうが <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mtext>th</mtext></msub></mrow><annotation encoding="application/x-tex">V_{\text{th}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">th</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> 上昇が効きすぎて逆に遅くなる <strong>温度反転現象：Temperature Inversion</strong> まで起きるので、低温 SS コーナーが Setup 最悪になることも多い！）</li></ul></li><li><strong>悪魔② OCV（On-Chip Variation：オンチップばらつき）</strong>：<ul><li>同じ 1 枚のシリコンダイの中でも、チップ左上のトランジスタは少し遅く、右下のトランジスタは少し速いといった局所ばらつきがある！</li><li>だから STA では <strong>「データを発射する FF 側のクロック経路は最悪に遅く、受け取る FF 側のクロック経路は最悪に速く届く」</strong> という厳しい悲観マージン（統計的ばらつき解析の <strong>POCV</strong> と、共通経路の二重計上を取り除く <strong>CPPR</strong>）を乗せて検証する！</li></ul></li><li><strong>悪魔③ IR ドロップ（電源電圧降下）とダイナミック電源雑音</strong>：<ul><li>チップ上の何百万個ものゲート（たとえば AVX-512 やシストリックアレイ）が同じクロックエッジで一斉にスイッチングすると、電源メッシュ配線（PDN）の抵抗 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi></mrow><annotation encoding="application/x-tex">R</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.00773em;">R</span></span></span></span></span> とパッケージのインダクタンス <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span></span> を通じて大電流が流れ、<strong>局所的な電源電圧が <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>V</mi><mo>=</mo><mi>I</mi><mi>R</mi><mo>+</mo><mi>L</mi><mfrac><mrow><mi>d</mi><mi>I</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\Delta V = I R + L \frac{dI}{dt}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.07847em;">I</span><span class="mord mathnormal" style="margin-right:0.00773em;">R</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2251em;vertical-align:-0.345em;"></span><span class="mord mathnormal">L</span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8801em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="mord mathnormal mtight">t</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="mord mathnormal mtight" style="margin-right:0.07847em;">I</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span> だけ瞬間的にガクッと落ちる（例：<code>0.80 V → 0.72 V</code>）</strong>！</li><li>電圧が 10% 落ちたエリアの論理セルは一気に動作が遅くなるため、<strong>通常の電圧では余裕で通っていた Setup 制約が、実チップの瞬間的な IR ドロップで突然破綻してクラッシュする</strong>！ だからチップの隙間という隙間に <strong>デカップリング容量（Decap セル）</strong> を敷き詰め、太い電源グリッドと電流解析（Power Integrity Signoff）で守り抜くんだ！</li></ul></li></ul>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（；＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うわあ……Verilog を書いてシムを通すのがスタートラインで、その先で <strong>配線 RC・CTS・PVT・OCV・IR ドロップ</strong> と戦って 1 本の違反もゼロにして初めて 1 枚のチップが動くのかお……。半導体エンジニアってマジで魔法使いだおな……！」</div></div>
+<hr class="section-divider">
+<h3 class="chapter-h3">10.3 最新 CPU のハードウェア戦略 ── チップレット（UCIe）・3D V-Cache・広幅低クロック、そしてメモリ I/O への合流</h3>
+<div class="dialogue dialogue-haruhi"><div class="dlg-avatar"><span class="dlg-kaomoji">ﾘ*´∀｀)</span><span class="dlg-name">涼宮ハルヒ</span></div><div class="dlg-bubble">「じゃあ最後！ 電力の壁も物理サインオフもわかった上で、<strong>今まさに作られている最新 CPU（AMD Zen 5・Intel Core・Apple M4・AI スパコン）</strong> は、どうやってその限界のさらに先を突破してるのよ？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「現代の最先端シリコンを動かしている <strong>3 つの大潮流</strong> を見て締めくくろう！（<strong>図 10-1(c)</strong>）」</div></div>
+<p class="md-p">#### 潮流①：巨大 1 枚チップの限界と「チップレット（Chiplet）＋ UCIe」革命</p>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「シリコンウェハには必ず一定の確率で微細な欠陥（欠陥密度 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">D_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.02778em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>）がランダムに降り注ぐ。チップ面積 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi></mrow><annotation encoding="application/x-tex">A</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span></span></span></span></span> に対する良品率（<strong>Die Yield：<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi></mrow><annotation encoding="application/x-tex">Y</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span></span></span></span></span></strong>）は、簡易ポアソンモデルで次式のように <strong>面積 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi></mrow><annotation encoding="application/x-tex">A</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span></span></span></span></span> に対して指数関数的に急落</strong> する（実務ではクラスタリングを考慮した負の二項モデル <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msub><mi>D</mi><mn>0</mn></msub><mi>A</mi><mi mathvariant="normal">/</mi><msub><mi>α</mi><mi>d</mi></msub><msup><mo stretchy="false">)</mo><mrow><mo>−</mo><msub><mi>α</mi><mi>d</mi></msub></mrow></msup></mrow><annotation encoding="application/x-tex">Y = (1 + D_0 A / \alpha_d)^{-\alpha_d}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0213em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.02778em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">A</span><span class="mord">/</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7713em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:-0.0037em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span> を用いる）。」</div></div>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>Y</mi><mo>≈</mo><msup><mi>e</mi><mrow><mo>−</mo><msub><mi>D</mi><mn>0</mn></msub><mi>A</mi></mrow></msup></mrow><annotation encoding="application/x-tex">Y \approx e^{-D_0 A}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8913em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:-0.0278em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span><span class="mord mathnormal mtight">A</span></span></span></span></span></span></span></span></span></span></span></span></span></div>
+<ul class="md-list"><li>面積 <code>600 mm²</code> の超巨大モノリシック（1 枚岩）ダイを作ると、1 箇所でも欠陥が当たれば全体がゴミになり、ウェハから取れる良品が激減してコストが跳ね上がる（さらに露光装置の限界サイズ＝<strong>レチクル限界 約 <code>858 mm²</code></strong> を超えるチップは物理的に焼けない！）。</li><li>加えて、アナログ I/O 回路や SRAM はロジック回路ほど最先端ノードで小さくならないため、I/O やメモリコントローラまで超高価な最先端ウェハに載せるのは大損だ。</li><li><strong>解決策＝チップレット分割</strong>：CPU コアだけの小さなダイ（CCD）を最先端ノードで高歩留まりに量産し、I/O・メモリコントローラ・PCIe 等のダイは安価な成熟ノードで別チップとして作り、パッケージ内の高密度シリコンブリッジやインターポーザ上で標準インターコネクト規格 <strong>UCIe（Universal Chiplet Interconnect Express）</strong> 等を使って <strong><code>~0.2–0.5 pJ/bit</code></strong> の超低電力・超高帯域で横繋ぎにする！</li></ul>
+<p class="md-p">#### 潮流②：横に広げられないなら縦に積め ── 3D 積層キャッシュ（3D V-Cache）</p>
+<ul class="md-list"><li>第 6 章で見た通り、キャッシュ容量を増やせばメモリの壁はさらに遠ざかる。</li><li>そこで CPU ダイの真上に、大容量の L3 SRAM 専用ダイを <strong>数ミクロンピッチの銅直接接合（Hybrid Bonding）＋ TSV（シリコン貫通ビア）</strong> で縦に積み上げ、フットプリントを変えずに L3 キャッシュを一気に 3 倍（例：<code>32 MB → 96 MB</code>）へ増設する <strong>3D V-Cache</strong> 技術が商用化され、ゲームや EDA・科学計算で圧倒的な効果を発揮している！</li></ul>
+<p class="md-p">#### 潮流③：2 大マイクロアーキテクチャ哲学 ──「高クロック路線」vs「超広幅・低クロック路線」</p>
+<ul class="md-list"><li><strong>高クロック・深パイプライン路線（AMD Zen 5 / Intel Lion Cove）</strong>：デスクトップやサーバの広い電力枠（TDP）を活かし、15〜19 段の深いパイプラインと高速回路で <strong><code>5.0〜5.8 GHz</code></strong> まで引き上げて単一スレッドの瞬発力を極める。</li><li><strong>超広幅・低クロック路線（Apple M4 等）</strong>：第 10.1 節の <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>∝</mo><msup><mi>V</mi><mn>2</mn></msup><mi>f</mi></mrow><annotation encoding="application/x-tex">P \propto V^2 f</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0085em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span></span></span></span></span> を逆手に取り、周波数は <code>4.0〜4.5 GHz</code> 付近の <strong>低い <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> で電力効率が最も美味しいスイートスポット</strong> に抑える。その代わり固定長命令の強みを活かして <strong>10-wide の超ワイドデコード＋600 超の超巨大 ROB＋192 KB / 128 KB の巨大 L1 キャッシュ</strong> で 1 サイクルあたりの仕事量（IPC）を極限まで稼ぎ、モバイル電力枠でトップクラスの性能を叩き出す！</li></ul>
+<p class="md-p">#### そして物語は『高速メモリ I/O』へ合流する！</p>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うおおお……！！ 振り返ってみるとすごい旅だったお！！<br>第 0 章の <strong>STA（Setup / Hold）・FO4 遅延予算・配線 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">RC</span></span></span></span></span>・合成可能 Verilog</strong> から始まって、</div></div>
+<ul class="md-list"><li>第 1〜3 章で <strong>RISC-V（RV32I）単一サイクル CPU → 高速加算器＆Wallace Tree 乗算器 → 6T / 8T SRAM・ポート数二乗則・無ヒゲ ICG</strong> を学び、</li><li>第 4〜5 章で <strong>5 段パイプライン（フォワーディング・Load-Use ストール・分岐フラッシュ）→ 正確な例外（<code>mepc/mcause/mtvec</code>）＆AXI4 スキッドバッファ</strong> を自前で組み上げ、</li><li>第 6〜8 章で <strong>L1 キャッシュ（VIPT/MSHR/MESI）→ Out-of-Order（RAT/PRF/IQ CAM/ROB/LSQ）→ TAGE 分岐予測＆Spectre</strong> を突破し、</li><li>第 9〜10 章で <strong>RVV・シストリックアレイ・<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><msup><mi>V</mi><mn>2</mn></msup><mi>f</mi></mrow><annotation encoding="application/x-tex">CV^2f</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0085em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span></span></span></span></span> 電力壁・物理サインオフ・チップレット（UCIe）</strong> まで全部 1 本の線で繋がったお！！」</li></ul>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）y-~~</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「よくここまで食らいついたな。<br>だが──こうして最強のマルチコア CPU や AI シストリックアレイを作り上げた先で、最後に必ず立ちはだかる最大のボトルネックは何だったか、覚えているか？」</div></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「……第 6 章の『メモリの壁』と、第 9 章 Horowitz の表の一番下にいた <strong><code>640+ pJ</code> の外部 DRAM アクセス</strong> だおな！！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「そうだ。どんなに CPU コアや TPU シストリックアレイを速くしても、<strong>チップの外にある DRAM（DDR5 / LPDDR5X / GDDR7 / HBM4）から毎秒数テラバイトのデータをエラーゼロ・低電力で流し込む物理インターフェース（メモリ PHY）</strong> がなければ、演算器は一瞬で飢え死にする。<br>この教科書のすぐ先に繋がるチップ外部の高速アナログ・伝送線路の世界は、姉妹編 <strong>『やる夫で学ぶ高速メモリ I/O【全10章】』</strong> に丸ごと託してある。デジタル CPU 回路を極めたお前なら、そちらのメモリ I/O の世界も 10 倍深く味わえるはずだ。<br>まずは巻末の <strong>完全比較表</strong> と <strong>卒業実戦ドリル全 20 問</strong> で、CPU 回路屋の腕試しをしてこい！」</div></div>
+<figure class="fig-card"><div class="fig-img-wrap" data-zoom-src="images/cpu_ch10_power_chiplet.png"><img src="images/cpu_ch10_power_chiplet.png" alt="Chapter 10: Power Wall (CV^2f), RTL-to-Signoff Physical Flow (OCV/IR Drop), and Chiplets / 3D V-Cache" loading="lazy"><span class="zoom-hint">クリックで拡大</span></div><figcaption>図 10-1【電力の壁・RTL-to-Signoff 物理検証・チップレット最前線】：(a) デナード則終焉（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mtext>th</mtext></msub></mrow><annotation encoding="application/x-tex">V_{\text{th}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">th</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> リーク壁による <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{DD}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">DD</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> 下げ止まり）と <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mi>α</mi><mi>C</mi><msup><mi>V</mi><mn>2</mn></msup><mi>f</mi></mrow><annotation encoding="application/x-tex">P = \alpha C V^2 f</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0085em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.10764em;">f</span></span></span></span></span> の電力爆発・DVFS 三乗効果、(b) RTL 検証 → 論理合成 → 配置・CTS・配線（P&amp;R）→ 寄生 RC 抽出（PEX）→ 物理 STA（OCV・IR 降下込み）→ DRC・LVS → テープアウト（GDSII）の物理サインオフフロー、(c) 歩留まり面積法則（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>≈</mo><msup><mi>e</mi><mrow><mo>−</mo><msub><mi>D</mi><mn>0</mn></msub><mi>A</mi></mrow></msup></mrow><annotation encoding="application/x-tex">Y \approx e^{-D_0 A}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8413em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.02778em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3173em;"><span style="top:-2.357em;margin-left:-0.0278em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span><span class="mord mathnormal mtight">A</span></span></span></span></span></span></span></span></span></span></span></span></span>）を打破するチップレット（UCIe）＆ 3D 積層キャッシュ構成。</figcaption></figure>
+<div class="callout callout-tip"><div class="callout-badge">HISTORY / 小話</div><p class="md-p"><strong>📜 歴史小話：デナード則の終焉・チップレット革命・現代 CPU アーキテクトの系譜</strong></p>
+<ul class="md-list"><li><strong>デナード則（1974）と 4 GHz の壁（2004）</strong>：1T1C DRAM の発明者でもある IBM の <strong>Robert H. Dennard</strong> が 1974 年に定式化したスケーリング則は 30 年間 CPU を加速し続けたが、2004 年の <strong>Intel Pentium 4 後継（Tejas）開発中止</strong> を象徴として「クロック単体勝負」が終焉し、マルチコア時代へ突入した。</li><li><strong>チップレット革命（2019）</strong>：<strong>AMD Zen 2（EPYC / Ryzen 3000）</strong> が、最先端の小型 CPU コアダイ（CCD）と成熟ノードの I/O ダイを分離するチップレット構成で大成功を収め、2022 年の業界統一規格 <strong>UCIe</strong> へと結実した。</li><li><strong>現代 CPU を創った伝説のアーキテクトたち</strong>：<ul><li><strong>Jim Keller</strong>：DEC Alpha 21264 → AMD K7 / K8（x86-64）→ Apple A4 / A5 → AMD Zen → Tesla 自動運転チップ → Tenstorrent（RISC-V＋AI）と、半導体の歴史的転換点すべてに名を刻む伝説の設計者。</li><li><strong>Gerard Williams III</strong>：ARM で Cortex-A8 / A15 を率いた後、Apple で <strong>A7（世界初 64-bit モバイル OoO）〜 A12X</strong> の超ワイドアーキテクチャの礎を築き、さらに Nuvia（現 Qualcomm Oryon）を創業。</li><li><strong>Mike Clark</strong>：AMD <strong>Zen</strong> マイクロアーキテクチャのチーフアーキテクトとして、Zen 1 から Zen 5 までチップレット＋高性能 OoO の大躍進を牽引。</li><li><strong>Krste Asanović</strong>：UC Berkeley にて David Patterson らとオープン ISA <strong>RISC-V</strong> を創始し、世界中の学生・研究者・企業が自由に CPU を設計できる時代を拓いた立役者。</li></ul></li></ul></div>
+<hr class="section-divider"><nav class="pager" aria-label="章ナビゲーション"><a class="pager-card pager-prev" href="ch09.html"><span class="pager-dir">← 前のページ</span><span class="pager-title">第9章：データ並列と AI 時代の演算ハードウェア（SIMD・RVV・シストリックアレイ）</span></a><a class="pager-card pager-home" href="index.html">📚 表紙・目次</a><a class="pager-card pager-next" href="appendix.html"><span class="pager-dir">次のページ →</span><span class="pager-title">📊 比較表・卒業ドリル(20問)・参考文献</span></a></nav>
+    </main>
+  </div>
+
+  <div id="lightbox" role="dialog" aria-modal="true">
+    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-cap"></div>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    // Theme toggle
+    const themeBtn = document.getElementById('theme-toggle');
+    const savedTheme = localStorage.getItem('cpu-theme') || 'light';
+    root.setAttribute('data-theme', savedTheme);
+    themeBtn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('cpu-theme', next);
+      themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+      window.dispatchEvent(new CustomEvent('cpu-theme-change', { detail: { theme: next } }));
+    });
+
+    // Mobile TOC toggle
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('menu-toggle').addEventListener('click', () => sidebar.classList.toggle('open'));
+    sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => sidebar.classList.remove('open')));
+
+    // Reading progress (& ScrollSpy on all.html)
+    const bar = document.getElementById('progress-bar');
+    const isAllPage = document.body.classList.contains('all-page');
+    const headings = isAllPage ? Array.from(document.querySelectorAll('h2.chapter-h2')) : [];
+    const tocLinks = isAllPage ? Array.from(document.querySelectorAll('.toc-link[href^="#"]')) : [];
+    window.addEventListener('scroll', () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = (maxScroll > 0 ? (window.scrollY / maxScroll) * 100 : 0) + '%';
+      if (isAllPage && headings.length) {
+        let cur = headings[0]?.id;
+        for (const h of headings) {
+          if (h.getBoundingClientRect().top <= 110) cur = h.id;
+        }
+        tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+      }
+    }, { passive: true });
+
+    // Lightbox (copies already KaTeX-rendered figcaption HTML!)
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+    const lbCap = document.getElementById('lightbox-cap');
+    document.querySelectorAll('.fig-img-wrap').forEach(wrap => {
+      wrap.addEventListener('click', () => {
+        lbImg.src = wrap.dataset.zoomSrc;
+        const figcap = wrap.closest('figure')?.querySelector('figcaption');
+        lbCap.innerHTML = figcap ? figcap.innerHTML : '';
+        lb.classList.add('open');
+      });
+    });
+    lb.addEventListener('click', e => { if (e.target.tagName !== 'A') lb.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  </script>
+</body>
+</html>

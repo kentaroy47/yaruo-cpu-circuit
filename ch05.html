@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第5章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ） | やる夫で学ぶ CPU 回路</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VQHZ99LZFJ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VQHZ99LZFJ');
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --yaruo-bg: #fffbeb;
+      --yaruo-border: #f59e0b;
+      --yaruo-badge: #b45309;
+      --yaranaio-bg: #eef2ff;
+      --yaranaio-border: #4f46e5;
+      --yaranaio-badge: #3730a3;
+      --nagato-bg: #f5f3ff;
+      --nagato-border: #8b5cf6;
+      --nagato-badge: #6d28d9;
+      --dekiruo-bg: #ecfdf5;
+      --dekiruo-border: #10b981;
+      --dekiruo-badge: #047857;
+      --haruhi-bg: #fff1f2;
+      --haruhi-border: #f43f5e;
+      --haruhi-badge: #be123c;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --inline-code-bg: #e2e8f0;
+      --inline-code-fg: #b91c1c;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --yaruo-bg: #292013;
+      --yaruo-border: #d97706;
+      --yaruo-badge: #fbbf24;
+      --yaranaio-bg: #171d36;
+      --yaranaio-border: #6366f1;
+      --yaranaio-badge: #a5b4fc;
+      --nagato-bg: #1f1735;
+      --nagato-border: #8b5cf6;
+      --nagato-badge: #c4b5fd;
+      --dekiruo-bg: #0e241d;
+      --dekiruo-border: #10b981;
+      --dekiruo-badge: #6ee7b7;
+      --haruhi-bg: #2b1319;
+      --haruhi-border: #f43f5e;
+      --haruhi-badge: #fda4af;
+      --code-bg: #020617;
+      --code-fg: #e2e8f0;
+      --inline-code-bg: #1e293b;
+      --inline-code-fg: #fca5a5;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.78;
+      font-size: 15.5px;
+    }
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981);
+      z-index: 1000; transition: width 0.08s linear;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 500;
+      height: 54px; padding: 0 18px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-link {
+      display: flex; align-items: center; gap: 9px;
+      text-decoration: none; color: var(--text); min-width: 0;
+    }
+    .brand-link:hover { text-decoration: none; opacity: 0.88; }
+    .brand {
+      font-weight: 800; font-size: 14.5px; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .edition-pill {
+      font-size: 10.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 999px;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+      white-space: nowrap;
+    }
+    [data-theme="dark"] .edition-pill { background: #052e16; color: #86efac; border-color: #166534; }
+    .topbar-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5.5px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .btn-primary:hover { opacity: 0.92; color: #fff; }
+    #menu-toggle { display: none; }
+
+    .layout {
+      max-width: 1380px; margin: 0 auto;
+      display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px;
+      padding: 24px 24px 80px;
+    }
+    .sidebar {
+      position: sticky; top: 74px; max-height: calc(100vh - 94px);
+      overflow-y: auto; padding: 16px 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; box-shadow: var(--shadow);
+    }
+    .sidebar-title {
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); margin: 0 0 8px 8px;
+    }
+    .sidebar-sep { border: none; border-top: 1px solid var(--border); margin: 10px 4px; }
+    .toc-link {
+      display: block; padding: 6px 10px; margin: 2px 0;
+      border-radius: 8px; text-decoration: none;
+      color: var(--text-muted); font-size: 12.6px; line-height: 1.4;
+      border-left: 3px solid transparent; transition: all 0.15s;
+    }
+    .toc-link:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+    .toc-link.active {
+      background: var(--accent-soft); color: var(--accent);
+      border-left-color: var(--accent); font-weight: 700;
+    }
+
+    .content {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 34px 44px 52px;
+      box-shadow: var(--shadow); min-width: 0;
+    }
+    .breadcrumb {
+      font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .doc-title {
+      font-size: 27px; line-height: 1.3; margin: 0 0 8px;
+      background: linear-gradient(120deg, #1d4ed8, #0f766e);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    [data-theme="dark"] .doc-title {
+      background: linear-gradient(120deg, #60a5fa, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .doc-subtitle { font-size: 15px; color: var(--text-muted); font-weight: 600; margin: 0 0 22px; }
+    .chapter-h2 {
+      font-size: 23px; margin: 6px 0 8px; padding-bottom: 8px;
+      border-bottom: 2px solid var(--accent); scroll-margin-top: 72px;
+    }
+    .all-page .chapter-h2 { margin-top: 42px; }
+    .chapter-tagline {
+      font-size: 14px; font-weight: 700; color: var(--accent);
+      margin: -2px 0 18px;
+    }
+    .chapter-h3 { font-size: 17.5px; margin: 28px 0 10px; color: var(--text); }
+    .section-divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+    .md-p { margin: 12px 0; }
+    .md-list { margin: 10px 0 16px; padding-left: 24px; }
+    .md-list li { margin: 6px 0; }
+    .md-list ul { margin: 6px 0; padding-left: 20px; }
+    code {
+      background: var(--inline-code-bg); color: var(--inline-code-fg);
+      padding: 1.5px 5.5px; border-radius: 5px; font-size: 0.89em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Cover Cast & Chapter Cards */
+    .cast-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin: 18px 0 24px;
+    }
+    .cast-card {
+      padding: 13px 15px;
+      border-radius: 12px; border: 1px solid var(--border);
+    }
+    .cast-card.yaruo { background: var(--yaruo-bg); border-color: var(--yaruo-border); }
+    .cast-card.yaranaio { background: var(--yaranaio-bg); border-color: var(--yaranaio-border); }
+    .cast-card.nagato { background: var(--nagato-bg); border-color: var(--nagato-border); }
+    .cast-card.dekiruo { background: var(--dekiruo-bg); border-color: var(--dekiruo-border); }
+    .cast-card.haruhi { background: var(--haruhi-bg); border-color: var(--haruhi-border); }
+    .cast-title { font-weight: 800; font-size: 13.8px; margin-bottom: 4px; }
+    .cast-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+
+    .hero-actions {
+      display: flex; gap: 12px; flex-wrap: wrap; margin: 18px 0 26px;
+    }
+    .hero-actions .btn { padding: 10px 18px; font-size: 14px; border-radius: 10px; }
+
+    .chap-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px; margin: 16px 0 24px;
+    }
+    .chap-card {
+      display: block; padding: 16px 18px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: all 0.16s ease;
+    }
+    .chap-card:hover {
+      border-color: var(--accent); transform: translateY(-2px);
+      box-shadow: var(--shadow); text-decoration: none;
+    }
+    .chap-num {
+      font-size: 11px; font-weight: 800; color: var(--accent);
+      letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;
+    }
+    .chap-name { font-size: 14.5px; font-weight: 800; line-height: 1.4; margin-bottom: 6px; }
+    .chap-sub { font-size: 12.2px; color: var(--text-muted); line-height: 1.5; }
+
+    /* Prev / Next Chapter Footer */
+    .pager {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px;
+      margin-top: 42px; padding-top: 24px; border-top: 1px solid var(--border);
+      align-items: stretch;
+    }
+    .pager-card {
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 13px 16px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: all 0.15s;
+    }
+    .pager-card:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .pager-next { text-align: right; }
+    .pager-home { align-items: center; padding: 13px 18px; font-weight: 700; font-size: 13px; }
+    .pager-dir { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 3px; }
+    .pager-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+
+    /* Speech Cards: 5-character Yaruo-thread style */
+    .dialogue {
+      margin: 12px 0; border-radius: 11px; padding: 11px 16px;
+      border-left: 4px solid; box-shadow: 0 1px 8px rgba(0,0,0,0.03);
+    }
+    .dialogue-yaruo { background: var(--yaruo-bg); border-color: var(--yaruo-border); }
+    .dialogue-yaranaio { background: var(--yaranaio-bg); border-color: var(--yaranaio-border); }
+    .dialogue-nagato { background: var(--nagato-bg); border-color: var(--nagato-border); }
+    .dialogue-dekiruo { background: var(--dekiruo-bg); border-color: var(--dekiruo-border); }
+    .dialogue-haruhi { background: var(--haruhi-bg); border-color: var(--haruhi-border); }
+    .dlg-avatar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .dlg-kaomoji {
+      font-family: "MS PGothic", "ＭＳ Ｐゴシック", ui-monospace, Menlo, Consolas, monospace;
+      font-weight: 700; font-size: 13px; padding: 1px 7px;
+      border-radius: 6px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .dlg-name { font-size: 12.5px; font-weight: 800; }
+    .dialogue-yaruo .dlg-name { color: var(--yaruo-badge); }
+    .dialogue-yaranaio .dlg-name { color: var(--yaranaio-badge); }
+    .dialogue-nagato .dlg-name { color: var(--nagato-badge); }
+    .dialogue-dekiruo .dlg-name { color: var(--dekiruo-badge); }
+    .dialogue-haruhi .dlg-name { color: var(--haruhi-badge); }
+    .dlg-bubble { font-size: 15px; line-height: 1.72; }
+
+    .callout {
+      margin: 18px 0; padding: 14px 18px; border-radius: 10px;
+      border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .callout-badge {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--accent); margin-bottom: 6px;
+    }
+    .callout-tip { border-left-color: #0d9488; background: #f0fdfa; }
+    .callout-tip .callout-badge { color: #0f766e; }
+    [data-theme="dark"] .callout-tip { background: #042f2e; border-left-color: #2dd4bf; }
+    [data-theme="dark"] .callout-tip .callout-badge { color: #5eead4; }
+
+    .diagram-pre {
+      background: var(--code-bg); color: var(--code-fg);
+      padding: 16px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 12.5px; line-height: 1.5; margin: 16px 0;
+    }
+    .diagram-pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .mermaid-card {
+      background: #ffffff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin: 20px 0; overflow-x: auto; text-align: center;
+    }
+
+    .math-display {
+      overflow-x: auto; padding: 12px 16px; margin: 16px 0;
+      background: var(--surface-2); border-radius: 10px; text-align: center;
+    }
+    .katex { font-size: 1.04em; }
+
+    .fig-card {
+      margin: 24px 0; padding: 14px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .fig-img-wrap {
+      position: relative; cursor: zoom-in; background: #ffffff;
+      border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+    .fig-img-wrap img {
+      max-width: 100%; height: auto; display: block; margin: 0 auto;
+      transition: transform 0.2s ease;
+    }
+    .fig-img-wrap:hover img { transform: scale(1.008); }
+    .zoom-hint {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(15, 23, 42, 0.78); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .fig-img-wrap:hover .zoom-hint { opacity: 1; }
+    .fig-card figcaption {
+      margin-top: 10px; font-size: 13px; color: var(--text-muted); line-height: 1.65;
+    }
+
+    .table-wrap { overflow-x: auto; margin: 18px 0; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { background: var(--surface-2); font-weight: 700; padding: 10px 12px; border-bottom: 2px solid var(--border); }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    .drill-details {
+      margin: 8px 0 22px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface-2); overflow: hidden;
+    }
+    .drill-details summary {
+      padding: 10px 16px; cursor: pointer; font-weight: 700; font-size: 13.5px;
+      background: var(--accent-soft); color: var(--accent); user-select: none;
+    }
+    .drill-details summary:hover { opacity: 0.9; }
+    .drill-body { padding: 12px 18px 14px; background: var(--surface); border-top: 1px solid var(--border); }
+
+    /* Interactive Toggleable Demo Cards */
+    .demo-card {
+      margin: 22px 0; border: 1.5px solid var(--accent); border-radius: 12px;
+      background: var(--surface); overflow: hidden; box-shadow: var(--shadow);
+    }
+    .demo-card summary {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 12px 16px; cursor: pointer; user-select: none; list-style: none;
+      background: var(--accent-soft); transition: filter 0.15s;
+    }
+    .demo-card summary::-webkit-details-marker { display: none; }
+    .demo-card summary:hover { filter: brightness(0.97); }
+    .demo-badge {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #ffffff;
+      flex-shrink: 0;
+    }
+    .demo-title { font-weight: 800; font-size: 14.5px; color: var(--text); flex: 1; min-width: 180px; }
+    .demo-cta {
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--accent);
+      background: var(--surface); flex-shrink: 0;
+    }
+    .demo-body { padding: 14px 16px 16px; border-top: 1px solid var(--border); background: var(--surface); }
+    .demo-hint {
+      margin: 0 0 12px; font-size: 13px; color: var(--text-muted);
+      background: var(--surface-2); padding: 8px 12px; border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+    .demo-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .demo-group {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 5px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .demo-group-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-right: 2px; }
+    .demo-btn {
+      font-family: inherit; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .demo-btn:hover { border-color: var(--accent); }
+    .demo-btn.is-active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .demo-btn.is-danger { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+    .demo-btn.is-success { background: #15803d; color: #ffffff; border-color: #15803d; }
+    .demo-slider-wrap {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .demo-slider-wrap input[type="range"] { width: 125px; accent-color: var(--accent); cursor: pointer; }
+    .demo-val {
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 800;
+      color: var(--accent); min-width: 58px; text-align: right;
+    }
+    .demo-bit-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .demo-bit-btn {
+      width: 38px; height: 40px; border-radius: 8px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: "JetBrains Mono", monospace; font-weight: 800; line-height: 1.1;
+    }
+    .demo-bit-btn small { font-size: 9px; font-weight: 600; opacity: 0.75; }
+    .demo-bit-btn.bit-1 { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+    .demo-bit-btn.bit-0 { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    [data-theme="dark"] .demo-bit-btn.bit-1 { background: #1e3a8a; border-color: #60a5fa; color: #dbeafe; }
+    [data-theme="dark"] .demo-bit-btn.bit-0 { background: #7f1d1d; border-color: #f87171; color: #fee2e2; }
+    .demo-canvas-wrap {
+      width: 100%; border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .demo-canvas { display: block; width: 100%; }
+    .demo-split {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: stretch;
+    }
+    .demo-metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .demo-metric {
+      padding: 8px 11px; border-radius: 8px; background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .demo-metric-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .demo-metric-val {
+      font-family: "JetBrains Mono", monospace; font-size: 14.5px; font-weight: 800;
+      color: var(--text); margin-top: 2px;
+    }
+    .demo-metric.is-pass { border-color: #16a34a; background: rgba(22,163,74,0.10); }
+    .demo-metric.is-pass .demo-metric-val { color: #15803d; }
+    [data-theme="dark"] .demo-metric.is-pass .demo-metric-val { color: #4ade80; }
+    .demo-metric.is-fail { border-color: #dc2626; background: rgba(220,38,38,0.10); }
+    .demo-metric.is-fail .demo-metric-val { color: #dc2626; }
+    [data-theme="dark"] .demo-metric.is-fail .demo-metric-val { color: #f87171; }
+    .demo-metric.is-warn { border-color: #ea580c; background: rgba(234,88,12,0.10); }
+    .demo-metric.is-warn .demo-metric-val { color: #c2410c; }
+    [data-theme="dark"] .demo-metric.is-warn .demo-metric-val { color: #fb923c; }
+    .demo-note {
+      margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.8px; line-height: 1.55;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .demo-note.is-pass { border-left: 4px solid #16a34a; }
+    .demo-note.is-fail { border-left: 4px solid #dc2626; }
+    .demo-note.is-warn { border-left: 4px solid #ea580c; }
+    @media (max-width: 680px) {
+      .demo-split { grid-template-columns: 1fr; }
+      .demo-slider-wrap input[type="range"] { width: 100px; }
+    }
+
+    #lightbox {
+      display: none; position: fixed; inset: 0; z-index: 2000;
+      background: rgba(2, 6, 23, 0.92); padding: 28px;
+      flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 96vw; max-height: 82vh; border-radius: 8px;
+      background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    #lightbox-cap {
+      color: #e2e8f0; font-size: 13.5px; max-width: 980px; text-align: center; line-height: 1.6;
+    }
+    #lightbox-cap a { color: #93c5fd; }
+    #lightbox-cap code { background: #1e293b; color: #fca5a5; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; padding: 14px 12px 60px; }
+      .content { padding: 22px 16px 40px; }
+      #menu-toggle { display: inline-flex; }
+      .sidebar {
+        display: none; position: fixed; top: 54px; left: 0; right: 0;
+        max-height: 70vh; z-index: 490; border-radius: 0 0 14px 14px;
+      }
+      .sidebar.open { display: block; }
+      .edition-pill, .hide-sm { display: none !important; }
+      .dialogue { padding: 12px 14px; }
+      .pager { grid-template-columns: 1fr; }
+      .pager-next { text-align: left; }
+    }
+</style>
+</head>
+<body class="">
+  <div id="progress-bar"></div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menu-toggle" class="btn">☰ 目次</button>
+      <a class="brand-link" href="index.html">
+        <span class="brand">やる夫で学ぶ CPU 回路【全10章】</span>
+      </a>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn hide-sm" href="all.html">📄 全章表示</a>
+      <a class="btn hide-sm" href="yaruo_cpu_circuit.md" download>MD</a>
+      <button id="theme-toggle" class="btn" title="ダーク／ライト切替">🌙</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="目次">
+      <div class="sidebar-title">Chapters / 章別目次</div>
+<a class="toc-link" href="index.html">🏠 表紙・全体ロードマップ</a>
+<a class="toc-link" href="ch00.html">第0章：CPU 回路屋の 5 分サバイバル基礎</a>
+<a class="toc-link" href="ch01.html">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</a>
+<a class="toc-link" href="ch02.html">第2章：演算器（ALU）の回路物理 ── なぜ 32-bit 加算器は遅く、どう速くするか</a>
+<a class="toc-link" href="ch03.html">第3章：レジスタファイル・6T / 8T SRAM マクロ・クロック分配網</a>
+<a class="toc-link" href="ch04.html">第4章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</a>
+<a class="toc-link active" href="ch05.html">第5章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ）</a>
+<a class="toc-link" href="ch06.html">第6章：L1 / L2 キャッシュとメモリ階層の実回路設計</a>
+<a class="toc-link" href="ch07.html">第7章：スーパースカラ ＆ Out-of-Order（OoO）実行の実ハードウェア</a>
+<a class="toc-link" href="ch08.html">第8章：分岐予測と投機実行のハードウェア ── パイプラインを絶対に空にするな</a>
+<a class="toc-link" href="ch09.html">第9章：データ並列と AI 時代の演算ハードウェア（SIMD・RVV・シストリックアレイ）</a>
+<a class="toc-link" href="ch10.html">第10章：デナード則の終焉・電力の壁・物理サインオフ・チップレット最前線</a>
+<a class="toc-link" href="appendix.html">📊 比較表・卒業ドリル(20問)・参考文献</a>
+<hr class="sidebar-sep">
+<a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>
+    </nav>
+    <main class="content">
+      <div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>第 5 章</span></div><h2 id="sec-1" class="chapter-h2">第5章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ）</h2>
+<p class="chapter-tagline">── 5 命令同時走行中に「正確に止める」回路と、AXI4 5 チャネル <code>valid/ready</code> ＆ スキッドバッファの鉄則 ──</p>
+<h3 class="chapter-h3">5.1 正確な例外（Precise Exception）：5 命令同時実行中にどう止めるか？</h3>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（；＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「なあやらない夫。5 段パイプラインはカッコいいんだけど、1 つすげー怖いことに気づいたお。<br>パイプラインの中に 5 つの命令が同時に走ってる最中に、真ん中の命令が『不正な命令コード』だったり『存在しないメモリアドレスへのアクセス（ページフォルト）』を起こしたらどうなるんだお！？ 後ろを走ってる命令がレジスタを書き換えちゃったら、OS が復旧できないお！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「そこが玩具 CPU と『Linux が動く本物の CPU』の分水嶺だ。OS の仮想記憶やデバッガが正しく動くためにハードウェアが守らなければならない絶対条件を、<strong>正確な例外（Precise Exception）</strong> と呼ぶ。」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「正確な例外の 3 条件。」</div></div>
+<ol class="md-list"><li>例外を起こした命令より <strong>前の（古い）命令は、すべて正常に完了（コミット）</strong> していること。</li><li>例外を起こした命令自身と、それより <strong>後ろの（若い）命令は、レジスタにもメモリにも一切の書き換えを残さず完全に破棄</strong> されること。</li><li>復帰用アドレスと原因コードが <strong>CSR（Control and Status Registers：制御・状態レジスタ）</strong> に記録され、OS の例外ハンドラへ制御が移ること。</li></ol>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「RISC-V のマシンモードで例外処理を担う基本 CSR はたった 3 本だけ覚えろ。」</div></div>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">CSR レジスタ名</th><th style="text-align:left">役割</th><th style="text-align:left">ハードウェアの自動動作</th></tr></thead><tbody><tr><td style="text-align:left"><strong><code>mepc</code></strong></td><td style="text-align:left">例外発生 PC の退避先</td><td style="text-align:left">例外を起こした命令自身の <code>PC</code> を自動保存（復帰命令 <code>mret</code> でここへ戻る）</td></tr><tr><td style="text-align:left"><strong><code>mcause</code></strong></td><td style="text-align:left">例外／割込みの原因コード</td><td style="text-align:left">最上位ビットが割込みフラグ、下位ビットに「不正命令」「ロードアクセス違反」等の番号を記録</td></tr><tr><td style="text-align:left"><strong><code>mtvec</code></strong></td><td style="text-align:left">例外ハンドラの先頭アドレス</td><td style="text-align:left">例外確定の次クロックで、<code>PC</code> を強制的にこのアドレスへジャンプさせる</td></tr></tbody></table></div>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「なるほど！ じゃあ ID ステージで不正命令を見つけたら、その瞬間に <code>mepc</code> に書き込んで <code>mtvec</code> へジャンプすればいいんだね！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「<strong>ブッブー！ それが最悪のバグを生む！</strong> 同じクロックのときに、2 個前を走っている <strong>MEM ステージの <code>lw</code> 命令もメモリアクセス違反を起こしていたら</strong> どうする？ あるいは 1 個前の EX の <code>beq</code> が成立して、ID の命令はそもそも実行されないはずのゴミ命令だったら？」</div></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（ ﾟдﾟ）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「あっ！！ もし ID が勝手に割り込んでジャンプしたら、もっと古い命令の例外を握りつぶしたり、実行されないはずの分岐先ゴミ命令で偽の例外を起こしちゃうお！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「大正解だ。だから CPU 回路屋の鉄則は <strong>『最古のステージ優先（Oldest-Stage-Wins）』</strong>、つまり <strong>例外フラグと原因コードも命令と一緒にパイプラインレジスタへ載せて運び、パイプライン最下流（MEM ステージ末尾＝コミット点）だけで一括判定する</strong> んだ（図 5-1a）！」</div></div>
+<ul class="md-list"><li>IF で命令フェッチ異常、ID で不正命令を検出しても、その場ではジャンプせず <strong>パイプラインの荷物札に『例外あり＋原因コード』を貼って流すだけ</strong>（同時にその命令の <code>mem_we</code> 等は落とす）。</li><li>もし先行する分岐が成立すれば、その荷物札ごと綺麗さっぱりフラッシュされて消える！</li><li>そして <strong>最下流のコミット点</strong> に例外札付きの命令が到達した瞬間だけ、<code>mepc ← その命令の PC</code>、<code>mcause ← 原因</code> をラッチし、<strong>その例外命令自身のレジスタ／メモリ書込み（<code>reg_we = 0</code>, <code>mem_we = 0</code>）を止めつつ、それより上流（IF/ID/EX）にいる若い命令をすべてフラッシュして、次クロックで <code>PC ← mtvec</code></strong> へ飛ばす。タイマ等の外部割込みも、この同じコミット点で 1 命令の切れ目に合わせて安全に受け付ける。</li><li>この「<strong>最古の 1 点（コミット点）で順序通りに確定させる</strong>」思想こそ、第 7 章の Out-of-Order 実行における <strong>ROB（リオーダバッファ）</strong> へそのまま繋がる大原則なんだぞ！</li></ul>
+<h3 class="chapter-h3">5.2 CPU を外の世界へ繋ぐバス：AXI4 の 5 チャネルと <code>valid/ready</code> 鉄則</h3>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「もう 1 個気になってたことがあるお。第 1 章からずっと、命令メモリもデータメモリも『アドレスを入れたら 1 クロックで必ずデータが返る魔法の箱』になってたけど、現実の <strong>SoC（System-on-Chip：CPU やメモリコントローラや I/O を 1 チップに載せた LSI）</strong> じゃ、相手が何クロック後に返事するか分からないおな？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「その通り。L1 キャッシュを外れて外の L2 キャッシュや DRAM へ取りに行ったら、数十〜数百クロック待たされる。だから CPU コアと外の世界を繋ぐ標準バス――RISC-V SoC でも事実上の世界標準になっている <strong>AXI4（Advanced eXtensible Interface 4）</strong>――は、<strong>独立した 5 本のチャネル</strong> に分かれている。」</div></div>
+<div class="table-wrap"><table><thead><tr><th style="text-align:center">チャネル名</th><th style="text-align:center">向き（CPU＝Master 視点）</th><th style="text-align:left">運ぶもの</th><th style="text-align:left">分けるメリット</th></tr></thead><tbody><tr><td style="text-align:center"><strong><code>AR</code></strong></td><td style="text-align:center">Master → Slave</td><td style="text-align:left">読出しアドレス要求</td><td style="text-align:left">返事を待たずに次の読出し要求を先行発行できる</td></tr><tr><td style="text-align:center"><strong><code>R</code></strong></td><td style="text-align:center">Slave → Master</td><td style="text-align:left">読出しデータ返却</td><td style="text-align:left">遅れて届くデータをアドレス側と独立に受け取れる</td></tr><tr><td style="text-align:center"><strong><code>AW</code></strong></td><td style="text-align:center">Master → Slave</td><td style="text-align:left">書込みアドレス要求</td><td style="text-align:left">読出し系（AR/R）と完全並列（全二重）で走れる</td></tr><tr><td style="text-align:center"><strong><code>W</code></strong></td><td style="text-align:center">Master → Slave</td><td style="text-align:left">書込みデータ送出</td><td style="text-align:left">バースト転送で複数拍のデータを連続送出できる</td></tr><tr><td style="text-align:center"><strong><code>B</code></strong></td><td style="text-align:center">Slave → Master</td><td style="text-align:left">書込み完了応答</td><td style="text-align:left">書き込みが無事に終わったか（エラー有無）を返す</td></tr></tbody></table></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「5 チャネルすべてが、共通の <strong><code>valid / ready</code> ハンドシェイク（握手）プロトコル</strong> で動く。これを破るとバス全体が永遠に固まる（デッドロック）か、STA が崩壊する <strong>3 大鉄則</strong>。」</div></div>
+<ol class="md-list"><li><strong>成立条件</strong>：クロック立ち上がりで <strong><code>valid &amp;&amp; ready == 1</code></strong> の瞬間、1 拍（1 Beat）のデータ転送が成立する。</li><li><strong>安定性（Persistence）</strong>：送り手がいったん <code>valid = 1</code> を立てたら、<code>ready = 1</code> で受理されるまで <strong><code>valid</code> を勝手に下げたりデータ（payload）を書き換えては絶対にならない</strong>。</li><li><strong>依存性禁止（デッドロック＆タイミングループ防止）</strong>：<ul><li>送り手は <code>ready == 1</code> を待ってから <code>valid</code> を立ててはいけない（双方が待ち合って <strong>永久デッドロック</strong> になる！）。</li><li>受け手はプロトコル上 <code>valid</code> を見てから <code>ready</code> を返しても違反ではないが、<strong>組み合わせ回路で <code>ready</code> を <code>valid</code> に直結すると、長いバス配線を往復する組み合わせループ／臨界経路が発生して STA が大破</strong> する！</li></ul></li></ol>
+<h3 class="chapter-h3">5.3 タイミングを切る必殺技：スキッドバッファ（Skid Buffer / Register Slice）</h3>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「ちょっと待って！ CPU とバス配線が長くて STA が通らないとき、<code>valid</code> と <code>data</code> の前向き信号は普通のパイプライン DFF を 1 段挟めばタイミングを切れるよね？<br>でも <strong>逆向きに返ってくる <code>ready</code> 信号</strong> に普通の DFF を挟んだらどうなるの？ 下流が『もう満杯だから止まれ！（<code>m_ready = 0</code>）』と言っても、上流へ届くのが 1 クロック遅れるから、その間に飛び出した <strong>1 拍分のデータが溢れて消えちゃう</strong> じゃん！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「よく気がついたなできる夫！ それこそがバス設計の登竜門だ。<br>車が急ブレーキを踏んでから <strong>1 台分だけスリップ（Skid）して止まる</strong> のを安全に受け止める専用ポケット――それが <strong>スキッドバッファ（Skid Buffer / Register Slice）</strong> だ（図 5-1b）！」</div></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「どういう仕組みなんだお？ 大きい FIFO を置くのかお？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「いや、<strong>メイン出力レジスタ（<code>out</code>）1 個＋横の予備スロット（<code>skid</code>）たった 1 個、合計 2 レジスタだけ</strong> で済む！」</div></div>
+<ul class="md-list"><li><strong>通常運転時（<code>skid_valid == 0</code>）</strong>：上流へ <code>s_ready = 1</code> を出し続け、データを <code>out</code> 経由で <strong>毎クロック 1 拍（スループット 100%・泡ゼロ）</strong> で流す。</li><li><strong>下流が詰まった瞬間（<code>out_valid == 1</code> かつ <code>m_ready == 0</code>）</strong>：上流はまだ <code>s_ready = 1</code> を見て 1 拍送り出してくる。それを <strong><code>skid</code> レジスタへスッと横避け</strong> し、次のクロックで <code>s_ready = ~skid_valid = 0</code> にして上流をピタリと止める！</li><li><strong>下流が再開した瞬間（<code>m_ready == 1</code>）</strong>：<code>out</code> を下流が吸い取った同じクロックで、<code>skid</code> の退避データを <code>out</code> へ昇格させ、<code>s_ready = 1</code> を復活させる。順序も完全保存・データ欠損ゼロ！</li><li><strong>そして最大の物理的ご利益</strong>：<strong>前向きの <code>m_valid / m_data</code> も、後ろ向きの <code>s_ready</code> も、100% レジスタ出力（DFF 直出し）になる</strong>！ つまり上流と下流のあいだの組み合わせ経路が <strong>双方向とも完全に切断（Full Timing Isolation）</strong> され、長いチップ横断配線でも余裕で GHz 級の STA を通せるんだ！</li></ul>
+<pre class="diagram-pre"><code class="lang-systemverilog">// AXI4 必須パーツ：双方向フルタイミング分離スキッドバッファ（Full Register Slice）
+// m_valid / m_data / s_ready のすべてが完全レジスタ出力、定常スループット 100%！
+module skid_buffer #(parameter int W = 32) (
+  input  logic         clk, rst_n,
+  input  logic         s_valid,
+  output logic         s_ready,
+  input  logic [W-1:0] s_data,
+  output logic         m_valid,
+  input  logic         m_ready,
+  output logic [W-1:0] m_data
+);
+  logic         out_valid, skid_valid;
+  logic [W-1:0] out_data,  skid_data;
+
+  assign m_valid = out_valid;   // ★前向き valid/data：完全 DFF 出力
+  assign m_data  = out_data;
+  assign s_ready = ~skid_valid; // ★後ろ向き ready：完全 DFF 出力（m_ready から切断！）
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      out_valid  &lt;= 1&#x27;b0;
+      skid_valid &lt;= 1&#x27;b0;
+      out_data   &lt;= &#x27;0;
+      skid_data  &lt;= &#x27;0;
+    end else if (!skid_valid) begin
+      // 通常時（s_ready == 1）
+      if (!out_valid || m_ready) begin
+        out_valid &lt;= s_valid;               // 下流へ直通し、泡なしで次拍を取込む
+        if (s_valid) out_data &lt;= s_data;
+      end else if (s_valid) begin
+        skid_valid &lt;= 1&#x27;b1;                 // 下流が停止！飛び出した 1 拍を退避
+        skid_data  &lt;= s_data;
+      end
+    end else if (m_ready) begin
+      // 退避中（s_ready == 0）に下流が再開 → skid を out へ昇格して上流再開
+      out_data   &lt;= skid_data;
+      skid_valid &lt;= 1&#x27;b0;
+    end
+  end
+endmodule</code></pre>
+<figure class="fig-card"><div class="fig-img-wrap" data-zoom-src="images/cpu_ch5_exc_axi.png"><img src="images/cpu_ch5_exc_axi.png" alt="Chapter 5: Pipeline Precise Exception Priority and AXI4 Valid/Ready Skid Buffer" loading="lazy"><span class="zoom-hint">クリックで拡大</span></div><figcaption>図 5-1【正確な例外処理と AXI4 スキッドバッファ】：(a) IF/ID/EX/MEM 各段で検出した例外札をパイプライン伝搬し、最下流コミット点でのみ「最古優先」で確定・CSR 更新（<code>mepc/mcause/mtvec</code>）・上流フラッシュを行う構造、(b) AXI4 独立 5 チャネル（AR/R/AW/W/B）と、下流停止時に 1 拍だけ <code>skid</code> レジスタへ退避することで <code>valid/data</code> と <code>ready</code> の双方向タイミングを完全切断するスキッドバッファ。</figcaption></figure>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うおおお、たった 35 行のスキッドバッファで、『前向きも後ろ向きも STA 完全切断＆データ欠損ゼロ＆スループット 100%』なんて美しすぎるお！！<br>これで 5 段パイプライン CPU が、例外処理も外部バス接続も備えた一人前のコアになったおな！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「ああ、これでようやく『コアの骨格』は完成だ。だがここからが現代 CPU の本当の主戦場だぞ。<br>AXI4 の向こう側にいるメインメモリ（DRAM）は、CPU から見れば <strong>100〜300 クロックも返事が返ってこない超低速な世界</strong> だ。次の第 6 章では、その圧倒的な速度差を埋め尽くす <strong>L1/L2 キャッシュとメモリ階層の実回路</strong> へ乗り込むぞ！」</div></div>
+<div class="callout callout-tip"><div class="callout-badge">HISTORY / 小話</div><p class="md-p"><strong>📜 歴史小話：「不正確な例外（Imprecise Exception）」の苦い教訓とオンチップバス標準化（AXI4 ＆ TileLink）</strong><br>かつての高速機――<strong>IBM System/360 Model 91（1967 年）</strong> や <strong>初期 DEC Alpha 21064（1992 年）</strong> の浮動小数点演算など――では、速度を優先して正確な例外を諦めた <strong>不正確な例外（Imprecise Exception）</strong> が採用されたこともあった。しかし例外発生時にすでに後続命令がレジスタを書き換えていると、OS の仮想記憶ページフォルト復帰やデバッグが破綻する（Alpha ではわざわざ <code>TRAPB</code> 障壁命令を挿んで性能を落とす羽目になった）。この苦い教訓から、現代の汎用 CPU はすべてハードウェア側で正確な例外を死守する設計へ統一された。<br>一方、コアと外を繋ぐオンチップバスでは、ARM が 2003 年に導入し 2010 年に刷新した <strong>AMBA AXI4</strong> が <code>valid/ready</code> 5 チャネル分離の美しさで SoC 業界の世界標準を確立。さらに RISC-V エコシステムでは、UC Berkeley が設計したオープン規格 <strong>TileLink</strong> が AXI4 の思想を受け継ぎつつ、第 6 章で学ぶマルチコアのキャッシュコヒーレンス通信まで 1 本のプロトコルで統一する標準として広く採用されている。</p></div>
+<hr class="section-divider"><nav class="pager" aria-label="章ナビゲーション"><a class="pager-card pager-prev" href="ch04.html"><span class="pager-dir">← 前のページ</span><span class="pager-title">第4章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</span></a><a class="pager-card pager-home" href="index.html">📚 表紙・目次</a><a class="pager-card pager-next" href="ch06.html"><span class="pager-dir">次のページ →</span><span class="pager-title">第6章：L1 / L2 キャッシュとメモリ階層の実回路設計</span></a></nav>
+    </main>
+  </div>
+
+  <div id="lightbox" role="dialog" aria-modal="true">
+    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-cap"></div>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    // Theme toggle
+    const themeBtn = document.getElementById('theme-toggle');
+    const savedTheme = localStorage.getItem('cpu-theme') || 'light';
+    root.setAttribute('data-theme', savedTheme);
+    themeBtn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('cpu-theme', next);
+      themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+      window.dispatchEvent(new CustomEvent('cpu-theme-change', { detail: { theme: next } }));
+    });
+
+    // Mobile TOC toggle
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('menu-toggle').addEventListener('click', () => sidebar.classList.toggle('open'));
+    sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => sidebar.classList.remove('open')));
+
+    // Reading progress (& ScrollSpy on all.html)
+    const bar = document.getElementById('progress-bar');
+    const isAllPage = document.body.classList.contains('all-page');
+    const headings = isAllPage ? Array.from(document.querySelectorAll('h2.chapter-h2')) : [];
+    const tocLinks = isAllPage ? Array.from(document.querySelectorAll('.toc-link[href^="#"]')) : [];
+    window.addEventListener('scroll', () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = (maxScroll > 0 ? (window.scrollY / maxScroll) * 100 : 0) + '%';
+      if (isAllPage && headings.length) {
+        let cur = headings[0]?.id;
+        for (const h of headings) {
+          if (h.getBoundingClientRect().top <= 110) cur = h.id;
+        }
+        tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+      }
+    }, { passive: true });
+
+    // Lightbox (copies already KaTeX-rendered figcaption HTML!)
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+    const lbCap = document.getElementById('lightbox-cap');
+    document.querySelectorAll('.fig-img-wrap').forEach(wrap => {
+      wrap.addEventListener('click', () => {
+        lbImg.src = wrap.dataset.zoomSrc;
+        const figcap = wrap.closest('figure')?.querySelector('figcaption');
+        lbCap.innerHTML = figcap ? figcap.innerHTML : '';
+        lb.classList.add('open');
+      });
+    });
+    lb.addEventListener('click', e => { if (e.target.tagName !== 'A') lb.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  </script>
+</body>
+</html>

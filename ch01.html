@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス | やる夫で学ぶ CPU 回路</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VQHZ99LZFJ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VQHZ99LZFJ');
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --yaruo-bg: #fffbeb;
+      --yaruo-border: #f59e0b;
+      --yaruo-badge: #b45309;
+      --yaranaio-bg: #eef2ff;
+      --yaranaio-border: #4f46e5;
+      --yaranaio-badge: #3730a3;
+      --nagato-bg: #f5f3ff;
+      --nagato-border: #8b5cf6;
+      --nagato-badge: #6d28d9;
+      --dekiruo-bg: #ecfdf5;
+      --dekiruo-border: #10b981;
+      --dekiruo-badge: #047857;
+      --haruhi-bg: #fff1f2;
+      --haruhi-border: #f43f5e;
+      --haruhi-badge: #be123c;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --inline-code-bg: #e2e8f0;
+      --inline-code-fg: #b91c1c;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --yaruo-bg: #292013;
+      --yaruo-border: #d97706;
+      --yaruo-badge: #fbbf24;
+      --yaranaio-bg: #171d36;
+      --yaranaio-border: #6366f1;
+      --yaranaio-badge: #a5b4fc;
+      --nagato-bg: #1f1735;
+      --nagato-border: #8b5cf6;
+      --nagato-badge: #c4b5fd;
+      --dekiruo-bg: #0e241d;
+      --dekiruo-border: #10b981;
+      --dekiruo-badge: #6ee7b7;
+      --haruhi-bg: #2b1319;
+      --haruhi-border: #f43f5e;
+      --haruhi-badge: #fda4af;
+      --code-bg: #020617;
+      --code-fg: #e2e8f0;
+      --inline-code-bg: #1e293b;
+      --inline-code-fg: #fca5a5;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.78;
+      font-size: 15.5px;
+    }
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981);
+      z-index: 1000; transition: width 0.08s linear;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 500;
+      height: 54px; padding: 0 18px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-link {
+      display: flex; align-items: center; gap: 9px;
+      text-decoration: none; color: var(--text); min-width: 0;
+    }
+    .brand-link:hover { text-decoration: none; opacity: 0.88; }
+    .brand {
+      font-weight: 800; font-size: 14.5px; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .edition-pill {
+      font-size: 10.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 999px;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+      white-space: nowrap;
+    }
+    [data-theme="dark"] .edition-pill { background: #052e16; color: #86efac; border-color: #166534; }
+    .topbar-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5.5px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .btn-primary:hover { opacity: 0.92; color: #fff; }
+    #menu-toggle { display: none; }
+
+    .layout {
+      max-width: 1380px; margin: 0 auto;
+      display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px;
+      padding: 24px 24px 80px;
+    }
+    .sidebar {
+      position: sticky; top: 74px; max-height: calc(100vh - 94px);
+      overflow-y: auto; padding: 16px 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; box-shadow: var(--shadow);
+    }
+    .sidebar-title {
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); margin: 0 0 8px 8px;
+    }
+    .sidebar-sep { border: none; border-top: 1px solid var(--border); margin: 10px 4px; }
+    .toc-link {
+      display: block; padding: 6px 10px; margin: 2px 0;
+      border-radius: 8px; text-decoration: none;
+      color: var(--text-muted); font-size: 12.6px; line-height: 1.4;
+      border-left: 3px solid transparent; transition: all 0.15s;
+    }
+    .toc-link:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+    .toc-link.active {
+      background: var(--accent-soft); color: var(--accent);
+      border-left-color: var(--accent); font-weight: 700;
+    }
+
+    .content {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 34px 44px 52px;
+      box-shadow: var(--shadow); min-width: 0;
+    }
+    .breadcrumb {
+      font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .doc-title {
+      font-size: 27px; line-height: 1.3; margin: 0 0 8px;
+      background: linear-gradient(120deg, #1d4ed8, #0f766e);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    [data-theme="dark"] .doc-title {
+      background: linear-gradient(120deg, #60a5fa, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .doc-subtitle { font-size: 15px; color: var(--text-muted); font-weight: 600; margin: 0 0 22px; }
+    .chapter-h2 {
+      font-size: 23px; margin: 6px 0 8px; padding-bottom: 8px;
+      border-bottom: 2px solid var(--accent); scroll-margin-top: 72px;
+    }
+    .all-page .chapter-h2 { margin-top: 42px; }
+    .chapter-tagline {
+      font-size: 14px; font-weight: 700; color: var(--accent);
+      margin: -2px 0 18px;
+    }
+    .chapter-h3 { font-size: 17.5px; margin: 28px 0 10px; color: var(--text); }
+    .section-divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+    .md-p { margin: 12px 0; }
+    .md-list { margin: 10px 0 16px; padding-left: 24px; }
+    .md-list li { margin: 6px 0; }
+    .md-list ul { margin: 6px 0; padding-left: 20px; }
+    code {
+      background: var(--inline-code-bg); color: var(--inline-code-fg);
+      padding: 1.5px 5.5px; border-radius: 5px; font-size: 0.89em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Cover Cast & Chapter Cards */
+    .cast-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin: 18px 0 24px;
+    }
+    .cast-card {
+      padding: 13px 15px;
+      border-radius: 12px; border: 1px solid var(--border);
+    }
+    .cast-card.yaruo { background: var(--yaruo-bg); border-color: var(--yaruo-border); }
+    .cast-card.yaranaio { background: var(--yaranaio-bg); border-color: var(--yaranaio-border); }
+    .cast-card.nagato { background: var(--nagato-bg); border-color: var(--nagato-border); }
+    .cast-card.dekiruo { background: var(--dekiruo-bg); border-color: var(--dekiruo-border); }
+    .cast-card.haruhi { background: var(--haruhi-bg); border-color: var(--haruhi-border); }
+    .cast-title { font-weight: 800; font-size: 13.8px; margin-bottom: 4px; }
+    .cast-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+
+    .hero-actions {
+      display: flex; gap: 12px; flex-wrap: wrap; margin: 18px 0 26px;
+    }
+    .hero-actions .btn { padding: 10px 18px; font-size: 14px; border-radius: 10px; }
+
+    .chap-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px; margin: 16px 0 24px;
+    }
+    .chap-card {
+      display: block; padding: 16px 18px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: all 0.16s ease;
+    }
+    .chap-card:hover {
+      border-color: var(--accent); transform: translateY(-2px);
+      box-shadow: var(--shadow); text-decoration: none;
+    }
+    .chap-num {
+      font-size: 11px; font-weight: 800; color: var(--accent);
+      letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;
+    }
+    .chap-name { font-size: 14.5px; font-weight: 800; line-height: 1.4; margin-bottom: 6px; }
+    .chap-sub { font-size: 12.2px; color: var(--text-muted); line-height: 1.5; }
+
+    /* Prev / Next Chapter Footer */
+    .pager {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px;
+      margin-top: 42px; padding-top: 24px; border-top: 1px solid var(--border);
+      align-items: stretch;
+    }
+    .pager-card {
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 13px 16px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text); transition: all 0.15s;
+    }
+    .pager-card:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .pager-next { text-align: right; }
+    .pager-home { align-items: center; padding: 13px 18px; font-weight: 700; font-size: 13px; }
+    .pager-dir { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 3px; }
+    .pager-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+
+    /* Speech Cards: 5-character Yaruo-thread style */
+    .dialogue {
+      margin: 12px 0; border-radius: 11px; padding: 11px 16px;
+      border-left: 4px solid; box-shadow: 0 1px 8px rgba(0,0,0,0.03);
+    }
+    .dialogue-yaruo { background: var(--yaruo-bg); border-color: var(--yaruo-border); }
+    .dialogue-yaranaio { background: var(--yaranaio-bg); border-color: var(--yaranaio-border); }
+    .dialogue-nagato { background: var(--nagato-bg); border-color: var(--nagato-border); }
+    .dialogue-dekiruo { background: var(--dekiruo-bg); border-color: var(--dekiruo-border); }
+    .dialogue-haruhi { background: var(--haruhi-bg); border-color: var(--haruhi-border); }
+    .dlg-avatar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .dlg-kaomoji {
+      font-family: "MS PGothic", "ＭＳ Ｐゴシック", ui-monospace, Menlo, Consolas, monospace;
+      font-weight: 700; font-size: 13px; padding: 1px 7px;
+      border-radius: 6px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .dlg-name { font-size: 12.5px; font-weight: 800; }
+    .dialogue-yaruo .dlg-name { color: var(--yaruo-badge); }
+    .dialogue-yaranaio .dlg-name { color: var(--yaranaio-badge); }
+    .dialogue-nagato .dlg-name { color: var(--nagato-badge); }
+    .dialogue-dekiruo .dlg-name { color: var(--dekiruo-badge); }
+    .dialogue-haruhi .dlg-name { color: var(--haruhi-badge); }
+    .dlg-bubble { font-size: 15px; line-height: 1.72; }
+
+    .callout {
+      margin: 18px 0; padding: 14px 18px; border-radius: 10px;
+      border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .callout-badge {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--accent); margin-bottom: 6px;
+    }
+    .callout-tip { border-left-color: #0d9488; background: #f0fdfa; }
+    .callout-tip .callout-badge { color: #0f766e; }
+    [data-theme="dark"] .callout-tip { background: #042f2e; border-left-color: #2dd4bf; }
+    [data-theme="dark"] .callout-tip .callout-badge { color: #5eead4; }
+
+    .diagram-pre {
+      background: var(--code-bg); color: var(--code-fg);
+      padding: 16px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 12.5px; line-height: 1.5; margin: 16px 0;
+    }
+    .diagram-pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .mermaid-card {
+      background: #ffffff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin: 20px 0; overflow-x: auto; text-align: center;
+    }
+
+    .math-display {
+      overflow-x: auto; padding: 12px 16px; margin: 16px 0;
+      background: var(--surface-2); border-radius: 10px; text-align: center;
+    }
+    .katex { font-size: 1.04em; }
+
+    .fig-card {
+      margin: 24px 0; padding: 14px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .fig-img-wrap {
+      position: relative; cursor: zoom-in; background: #ffffff;
+      border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+    .fig-img-wrap img {
+      max-width: 100%; height: auto; display: block; margin: 0 auto;
+      transition: transform 0.2s ease;
+    }
+    .fig-img-wrap:hover img { transform: scale(1.008); }
+    .zoom-hint {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(15, 23, 42, 0.78); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .fig-img-wrap:hover .zoom-hint { opacity: 1; }
+    .fig-card figcaption {
+      margin-top: 10px; font-size: 13px; color: var(--text-muted); line-height: 1.65;
+    }
+
+    .table-wrap { overflow-x: auto; margin: 18px 0; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { background: var(--surface-2); font-weight: 700; padding: 10px 12px; border-bottom: 2px solid var(--border); }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    .drill-details {
+      margin: 8px 0 22px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface-2); overflow: hidden;
+    }
+    .drill-details summary {
+      padding: 10px 16px; cursor: pointer; font-weight: 700; font-size: 13.5px;
+      background: var(--accent-soft); color: var(--accent); user-select: none;
+    }
+    .drill-details summary:hover { opacity: 0.9; }
+    .drill-body { padding: 12px 18px 14px; background: var(--surface); border-top: 1px solid var(--border); }
+
+    /* Interactive Toggleable Demo Cards */
+    .demo-card {
+      margin: 22px 0; border: 1.5px solid var(--accent); border-radius: 12px;
+      background: var(--surface); overflow: hidden; box-shadow: var(--shadow);
+    }
+    .demo-card summary {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 12px 16px; cursor: pointer; user-select: none; list-style: none;
+      background: var(--accent-soft); transition: filter 0.15s;
+    }
+    .demo-card summary::-webkit-details-marker { display: none; }
+    .demo-card summary:hover { filter: brightness(0.97); }
+    .demo-badge {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #ffffff;
+      flex-shrink: 0;
+    }
+    .demo-title { font-weight: 800; font-size: 14.5px; color: var(--text); flex: 1; min-width: 180px; }
+    .demo-cta {
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--accent);
+      background: var(--surface); flex-shrink: 0;
+    }
+    .demo-body { padding: 14px 16px 16px; border-top: 1px solid var(--border); background: var(--surface); }
+    .demo-hint {
+      margin: 0 0 12px; font-size: 13px; color: var(--text-muted);
+      background: var(--surface-2); padding: 8px 12px; border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+    .demo-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .demo-group {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 5px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .demo-group-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-right: 2px; }
+    .demo-btn {
+      font-family: inherit; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .demo-btn:hover { border-color: var(--accent); }
+    .demo-btn.is-active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .demo-btn.is-danger { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+    .demo-btn.is-success { background: #15803d; color: #ffffff; border-color: #15803d; }
+    .demo-slider-wrap {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .demo-slider-wrap input[type="range"] { width: 125px; accent-color: var(--accent); cursor: pointer; }
+    .demo-val {
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 800;
+      color: var(--accent); min-width: 58px; text-align: right;
+    }
+    .demo-bit-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .demo-bit-btn {
+      width: 38px; height: 40px; border-radius: 8px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: "JetBrains Mono", monospace; font-weight: 800; line-height: 1.1;
+    }
+    .demo-bit-btn small { font-size: 9px; font-weight: 600; opacity: 0.75; }
+    .demo-bit-btn.bit-1 { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+    .demo-bit-btn.bit-0 { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    [data-theme="dark"] .demo-bit-btn.bit-1 { background: #1e3a8a; border-color: #60a5fa; color: #dbeafe; }
+    [data-theme="dark"] .demo-bit-btn.bit-0 { background: #7f1d1d; border-color: #f87171; color: #fee2e2; }
+    .demo-canvas-wrap {
+      width: 100%; border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .demo-canvas { display: block; width: 100%; }
+    .demo-split {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: stretch;
+    }
+    .demo-metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .demo-metric {
+      padding: 8px 11px; border-radius: 8px; background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .demo-metric-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .demo-metric-val {
+      font-family: "JetBrains Mono", monospace; font-size: 14.5px; font-weight: 800;
+      color: var(--text); margin-top: 2px;
+    }
+    .demo-metric.is-pass { border-color: #16a34a; background: rgba(22,163,74,0.10); }
+    .demo-metric.is-pass .demo-metric-val { color: #15803d; }
+    [data-theme="dark"] .demo-metric.is-pass .demo-metric-val { color: #4ade80; }
+    .demo-metric.is-fail { border-color: #dc2626; background: rgba(220,38,38,0.10); }
+    .demo-metric.is-fail .demo-metric-val { color: #dc2626; }
+    [data-theme="dark"] .demo-metric.is-fail .demo-metric-val { color: #f87171; }
+    .demo-metric.is-warn { border-color: #ea580c; background: rgba(234,88,12,0.10); }
+    .demo-metric.is-warn .demo-metric-val { color: #c2410c; }
+    [data-theme="dark"] .demo-metric.is-warn .demo-metric-val { color: #fb923c; }
+    .demo-note {
+      margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.8px; line-height: 1.55;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .demo-note.is-pass { border-left: 4px solid #16a34a; }
+    .demo-note.is-fail { border-left: 4px solid #dc2626; }
+    .demo-note.is-warn { border-left: 4px solid #ea580c; }
+    @media (max-width: 680px) {
+      .demo-split { grid-template-columns: 1fr; }
+      .demo-slider-wrap input[type="range"] { width: 100px; }
+    }
+
+    #lightbox {
+      display: none; position: fixed; inset: 0; z-index: 2000;
+      background: rgba(2, 6, 23, 0.92); padding: 28px;
+      flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 96vw; max-height: 82vh; border-radius: 8px;
+      background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    #lightbox-cap {
+      color: #e2e8f0; font-size: 13.5px; max-width: 980px; text-align: center; line-height: 1.6;
+    }
+    #lightbox-cap a { color: #93c5fd; }
+    #lightbox-cap code { background: #1e293b; color: #fca5a5; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; padding: 14px 12px 60px; }
+      .content { padding: 22px 16px 40px; }
+      #menu-toggle { display: inline-flex; }
+      .sidebar {
+        display: none; position: fixed; top: 54px; left: 0; right: 0;
+        max-height: 70vh; z-index: 490; border-radius: 0 0 14px 14px;
+      }
+      .sidebar.open { display: block; }
+      .edition-pill, .hide-sm { display: none !important; }
+      .dialogue { padding: 12px 14px; }
+      .pager { grid-template-columns: 1fr; }
+      .pager-next { text-align: left; }
+    }
+</style>
+</head>
+<body class="">
+  <div id="progress-bar"></div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menu-toggle" class="btn">☰ 目次</button>
+      <a class="brand-link" href="index.html">
+        <span class="brand">やる夫で学ぶ CPU 回路【全10章】</span>
+      </a>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn hide-sm" href="all.html">📄 全章表示</a>
+      <a class="btn hide-sm" href="yaruo_cpu_circuit.md" download>MD</a>
+      <button id="theme-toggle" class="btn" title="ダーク／ライト切替">🌙</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="目次">
+      <div class="sidebar-title">Chapters / 章別目次</div>
+<a class="toc-link" href="index.html">🏠 表紙・全体ロードマップ</a>
+<a class="toc-link" href="ch00.html">第0章：CPU 回路屋の 5 分サバイバル基礎</a>
+<a class="toc-link active" href="ch01.html">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</a>
+<a class="toc-link" href="ch02.html">第2章：演算器（ALU）の回路物理 ── なぜ 32-bit 加算器は遅く、どう速くするか</a>
+<a class="toc-link" href="ch03.html">第3章：レジスタファイル・6T / 8T SRAM マクロ・クロック分配網</a>
+<a class="toc-link" href="ch04.html">第4章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</a>
+<a class="toc-link" href="ch05.html">第5章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ）</a>
+<a class="toc-link" href="ch06.html">第6章：L1 / L2 キャッシュとメモリ階層の実回路設計</a>
+<a class="toc-link" href="ch07.html">第7章：スーパースカラ ＆ Out-of-Order（OoO）実行の実ハードウェア</a>
+<a class="toc-link" href="ch08.html">第8章：分岐予測と投機実行のハードウェア ── パイプラインを絶対に空にするな</a>
+<a class="toc-link" href="ch09.html">第9章：データ並列と AI 時代の演算ハードウェア（SIMD・RVV・シストリックアレイ）</a>
+<a class="toc-link" href="ch10.html">第10章：デナード則の終焉・電力の壁・物理サインオフ・チップレット最前線</a>
+<a class="toc-link" href="appendix.html">📊 比較表・卒業ドリル(20問)・参考文献</a>
+<hr class="sidebar-sep">
+<a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>
+    </nav>
+    <main class="content">
+      <div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>第 1 章</span></div><h2 id="sec-1" class="chapter-h2">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</h2>
+<p class="chapter-tagline">── 固定長 32-bit 命令がデコーダを救う理由、全体データパスと最小 Verilog 骨格、<code>lw</code> の臨界経路 ──</p>
+<h3 class="chapter-h3">1.1 命令セット（ISA）は回路屋への設計書 ── なぜ RISC-V は固定長なのか</h3>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「さあ、いよいよ CPU 本体だお！ 今回は <strong>RISC-V（リスク・ファイブ）</strong> を使うんだおな？ 最近よく聞くけど、Intel の x86 と何が違って、なんで教科書でも現場でも RISC-V なんだお？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「まず <strong>ISA（Instruction Set Architecture：命令セットアーキテクチャ）</strong> とは、ソフトウェアとハードウェアの『契約書』だ。どの 0/1 ビット列を入れたら CPU がどの演算をするかを決める。<br>今回ベースにする <strong>RV32I（RISC-V 32-bit Base Integer ISA）</strong> は、32-bit 幅の汎用レジスタ 32 本（<code>x0</code>〜<code>x31</code>、ただし <code>x0</code> は常に定数 <code>0</code> にハードワイヤード）と、基本整数命令たった約 40 個だけで動く極めて綺麗な契約書だ。」</div></div>
+<div class="dialogue dialogue-haruhi"><div class="dlg-avatar"><span class="dlg-kaomoji">ﾘ*´∀｀)</span><span class="dlg-name">涼宮ハルヒ</span></div><div class="dlg-bubble">「ちょっと、命令がシンプルだとソフト屋が楽なのは分かるけど、回路屋にとってはそんなに違いがあるの？ どうせデコーダなんて <code>case</code> 文で書くだけでしょ？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「大違いだ。RISC-V の命令フォーマット表（下の表）の <strong>ビット位置</strong> を睨んでみろ。設計者がハードウェアのゲート段数を 1 FO4 でも削るために仕込んだ執念が見えるぞ。」</div></div>
+<div class="table-wrap"><table><thead><tr><th style="text-align:center">命令形式</th><th style="text-align:center"><code>[31:25]</code></th><th style="text-align:center"><code>[24:20]</code></th><th style="text-align:center"><code>[19:15]</code></th><th style="text-align:center"><code>[14:12]</code></th><th style="text-align:center"><code>[11:7]</code></th><th style="text-align:center"><code>[6:0]</code></th><th style="text-align:left">代表命令</th></tr></thead><tbody><tr><td style="text-align:center"><strong>R 形式</strong></td><td style="text-align:center"><code>funct7</code></td><td style="text-align:center"><strong><code>rs2</code></strong></td><td style="text-align:center"><strong><code>rs1</code></strong></td><td style="text-align:center"><code>funct3</code></td><td style="text-align:center"><strong><code>rd</code></strong></td><td style="text-align:center"><code>opcode</code></td><td style="text-align:left"><code>add</code>, <code>sub</code>, <code>and</code>, <code>or</code>, <code>slt</code></td></tr><tr><td style="text-align:center"><strong>I 形式</strong></td><td style="text-align:center"><code>imm[11:0]</code>（12-bit）</td><td style="text-align:center">(同左)</td><td style="text-align:center"><strong><code>rs1</code></strong></td><td style="text-align:center"><code>funct3</code></td><td style="text-align:center"><strong><code>rd</code></strong></td><td style="text-align:center"><code>opcode</code></td><td style="text-align:left"><code>addi</code>, <code>lw</code>, <code>jalr</code></td></tr><tr><td style="text-align:center"><strong>S 形式</strong></td><td style="text-align:center"><code>imm[11:5]</code></td><td style="text-align:center"><strong><code>rs2</code></strong></td><td style="text-align:center"><strong><code>rs1</code></strong></td><td style="text-align:center"><code>funct3</code></td><td style="text-align:center"><code>imm[4:0]</code></td><td style="text-align:center"><code>opcode</code></td><td style="text-align:left"><code>sw</code>（ストア命令）</td></tr><tr><td style="text-align:center"><strong>B 形式</strong></td><td style="text-align:center"><code>imm[12,10:5]</code></td><td style="text-align:center"><strong><code>rs2</code></strong></td><td style="text-align:center"><strong><code>rs1</code></strong></td><td style="text-align:center"><code>funct3</code></td><td style="text-align:center"><code>imm[4:1,11]</code></td><td style="text-align:center"><code>opcode</code></td><td style="text-align:left"><code>beq</code>, <code>bne</code>, <code>blt</code></td></tr><tr><td style="text-align:center"><strong>U 形式</strong></td><td style="text-align:center"><code>imm[31:12]</code>（20-bit）</td><td style="text-align:center">(同左)</td><td style="text-align:center">(同左)</td><td style="text-align:center">(同左)</td><td style="text-align:center"><strong><code>rd</code></strong></td><td style="text-align:center"><code>opcode</code></td><td style="text-align:left"><code>lui</code>, <code>auipc</code></td></tr><tr><td style="text-align:center"><strong>J 形式</strong></td><td style="text-align:center"><code>imm[20,10:1,11,19:12]</code></td><td style="text-align:center">(同左)</td><td style="text-align:center">(同左)</td><td style="text-align:center">(同左)</td><td style="text-align:center"><strong><code>rd</code></strong></td><td style="text-align:center"><code>opcode</code></td><td style="text-align:left"><code>jal</code>（ジャンプ）</td></tr></tbody></table></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（ ﾟдﾟ）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「あっ！！ どの形式でも <strong><code>rs1</code>（入力レジスタ1）が <code>[19:15]</code>、<code>rs2</code>（入力レジスタ2）が <code>[24:20]</code>、<code>rd</code>（出力先レジスタ）が <code>[11:7]</code> で完全に同じ位置に固定されてる</strong> お！ ……あれ、でも B 形式や J 形式の即値（<code>imm</code>）のビット順、なんであんなにバラバラなんだお？ 嫌がらせかお？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「逆だ、回路屋への最大限の優しさだ！ 理由は 2 つある。」</div></div>
+<ol class="md-list"><li><strong>デコードとレジスタ読出しの完全並列化</strong>：<code>rs1</code> と <code>rs2</code> のビット位置が常に固定だから、命令デコーダが <code>opcode</code> を解読し終わるのを待たずに、<strong>命令が届いた瞬間に <code>inst[19:15]</code> と <code>inst[24:20]</code> をレジスタファイルのアドレス線へ直結して並列読出しを開始できる</strong>！ もし I 形式で使わない <code>rs2</code> を読んでも、後段の MUX で捨てるだけだから一切損がない。</li><li><strong>即値（Immediate）生成 MUX の極小化</strong>：よく見ろ、<strong>符号ビット（最上位ビット）は全形式で必ず <code>inst[31]</code> に固定</strong> されている。さらに（U 形式を除く）<code>imm[10:5]</code> は常に <code>inst[30:25]</code> に揃えてある。だから即値を 32-bit に符号拡張する回路の MUX 入力数と配線ファンアウトが極限まで小さくなるんだ。</li></ol>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「対照的なのが x86 命令セット。命令長が <strong>1 バイト〜15 バイトの可変長</strong> のため、先頭から順に長さを解読してみないと『次の命令が何バイト目から始まるか』すら確定しない。現代の高性能 x86 CPU が 1 サイクルに 4〜8 命令を同時デコードするには、全バイト位置から仮デコードして後から境界を選ぶ巨大な <strong>命令長デコーダ（ILD）</strong> と、解読済み命令を蓄える <strong>μop（マイクロオペレーション）キャッシュ</strong> に多大な面積と電力を割く必要がある。」</div></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（；＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「命令のビット配置ひとつで、その下にぶら下がるチップの配線量と電力までガラッと変わるんだおな……！」</div></div>
+<h3 class="chapter-h3">1.2 単一サイクル CPU の全体データパスと最小 Verilog 骨格</h3>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「じゃあ実際に RV32I を動かす最小構成、<strong>単一サイクル CPU（Single-Cycle CPU）</strong> の全体像を見ていこう。1 回のクロック立ち上がりから次の立ち上がりまでの <strong>1 サイクルの中だけで</strong>、命令の読み出しから結果の書き戻しまでを全部一気通貫で終わらせる構造だ。」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「RV32I は <strong>ロード／ストア型（Load-Store Architecture）</strong>。メモリへ読み書きできるのは <code>lw</code>（ロード）と <code>sw</code>（ストア）命令だけで、加減算や論理演算はすべてレジスタ同士だけで完結する。だからデータの流れが左から右への綺麗な一本道になる（図 1-1）。」</div></div>
+<ol class="md-list"><li><strong>PC（Program Counter：プログラムカウンタ）</strong>：次に実行する命令のアドレスを持つ 32-bit DFF。通常は <code>PC + 4</code>（1 命令＝4 バイト）、分岐成立なら <code>PC + imm</code> を次サイクルに取り込む。</li><li><strong>命令メモリ（IMEM）</strong>：<code>PC</code> を入れて 32-bit の命令 <code>inst</code> を読み出す。</li><li><strong>制御デコーダ ＆ レジスタファイル（RF）</strong>：<code>opcode/funct3/funct7</code> から各種 MUX の選択信号を作りつつ、並列に <code>rf[rs1]</code> と <code>rf[rs2]</code> を読み出し、即値生成器（ImmGen）で 32-bit 符号拡張された <code>imm</code> を作る。</li><li><strong>演算器（ALU：Arithmetic Logic Unit）</strong>：<code>rs1</code> と（<code>rs2</code> または <code>imm</code>）を計算する。<code>add/sub</code> なら演算結果、<code>lw/sw</code> ならメモリアドレス <code>rs1 + imm</code>、<code>beq</code> なら一致判定 <code>zero</code> を出す。</li><li><strong>データメモリ（DMEM）＆ ライトバック（WB）</strong>：<code>lw/sw</code> なら計算したアドレスで DMEM を読み書きし、最後の WB MUX で「ALU 結果」か「DMEM 読出し値」を選んで <code>rf[rd]</code> へ次のクロックエッジで書き戻す。</li></ol>
+<figure class="fig-card"><div class="fig-img-wrap" data-zoom-src="images/cpu_ch1_rv32i_datapath.png"><img src="images/cpu_ch1_rv32i_datapath.png" alt="Chapter 1: RV32I Fixed-Field Format and Single-Cycle CPU Datapath" loading="lazy"><span class="zoom-hint">クリックで拡大</span></div><figcaption>図 1-1【RV32I 命令フォーマットと単一サイクル CPU データパス】：(上) <code>rs1</code>/<code>rs2</code>/<code>rd</code> と符号ビット <code>inst[31]</code> の位置が全形式で揃う RV32I 固定長 32-bit フォーマット、(下) PC → 命令メモリ → 並列デコード＆レジスタファイル → ALU → データメモリ → ライトバック MUX までの単一サイクル全体回路と、<code>lw</code> 命令が辿る最長臨界経路（赤破線）。</figcaption></figure>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「図 1-1 を見ると、CPU って意外と『レジスタとメモリと ALU を MUX で繋いだだけ』なんだおな！ 実際の Verilog だとどのくらいのコード量になるんだお？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「中核のデータパス骨格（PC 更新・即値拡張・ALU・次 PC 選択）なら、たった 25 行ちょっとの合成可能 SystemVerilog で書ける。コードの 1 行 1 行が図 1-1 のどの MUX や加算器に化けるか見比べろ。」</div></div>
+<pre class="diagram-pre"><code class="lang-systemverilog">// RV32I 単一サイクル CPU の中核骨格（ImmGen / ALU / Next-PC）
+module rv32i_core_skel (
+  input  logic        clk, rst_n,
+  input  logic [31:0] inst, rd1, rd2, dmem_rdata,
+  input  logic [2:0]  alu_op,
+  input  logic        alu_src_imm, branch_beq, mem_to_reg,
+  output logic [31:0] pc, alu_y, wb_data
+);
+  logic [31:0] imm_i, imm_b, alu_b, pc_next;
+  logic        take_branch;
+
+  // ① 符号拡張（inst[31] を 20 回複製するだけ＝単なる配線分岐、ゲート 0 段！）
+  assign imm_i = {{20{inst[31]}}, inst[31:20]};
+  assign imm_b = {{19{inst[31]}}, inst[31], inst[7], inst[30:25], inst[11:8], 1&#x27;b0};
+
+  // ② ALU 入力 MUX と演算本体（32-bit 2:1 MUX + 加減算器/論理ゲート）
+  assign alu_b = alu_src_imm ? imm_i : rd2;
+  always_comb begin
+    unique case (alu_op)
+      3&#x27;b000:  alu_y = rd1 + alu_b;               // ADD / ADDI / LW（SW は別途 S 形式 imm_s を使用）
+      3&#x27;b001:  alu_y = rd1 - alu_b;               // SUB / BEQ 比較
+      3&#x27;b010:  alu_y = rd1 &amp; alu_b;               // AND
+      3&#x27;b011:  alu_y = rd1 | alu_b;               // OR
+      default: alu_y = 32&#x27;d0;
+    endcase
+  end
+
+  // ③ ライトバック MUX と分岐判定＋次 PC 選択（PC+4 vs PC+imm_b）
+  assign wb_data     = mem_to_reg ? dmem_rdata : alu_y;
+  assign take_branch = branch_beq &amp;&amp; (alu_y == 32&#x27;d0);
+  assign pc_next     = take_branch ? (pc + imm_b) : (pc + 32&#x27;d4);
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) pc &lt;= 32&#x27;h0000_0000;
+    else        pc &lt;= pc_next;
+  end
+endmodule</code></pre>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うおお、符号拡張 <code>{{20{inst[31]}}, ...}</code> って論理ゲートじゃなくて <strong>ただの銅線の枝分かれ</strong> なんだおな！ これで本当にプログラムが動くのかお！」</div></div>
+<h3 class="chapter-h3">1.3 単一サイクルの致命的弱点：<code>lw</code> 命令という最長臨界経路</h3>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「ちょっと待って、単一サイクル CPU って 1 クロックごとに必ず 1 命令終わるんでしょ？ つまり <strong>CPI（Cycles Per Instruction：1 命令あたりの平均クロック数）= 1.0</strong>！ これ、完成形で最強なんじゃないの？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「CPU の実行時間は <strong><code>命令数 × CPI × T_clk</code></strong> の掛け算だぞ、できる夫。CPI が 1.0 でも、<strong><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>clk</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{clk}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>（1 クロック周期）が絶望的に長ければ全部台無し</strong> だ。各命令が 1 サイクル内に通る遅延を並べてみろ、長門。」</div></div>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「典型的なブロック遅延（IMEM <code>200 ps</code>・RF 読出し <code>150 ps</code>・ALU <code>200 ps</code>・DMEM <code>200 ps</code>・WB MUX＋FF セットアップ <code>100 ps</code>）で全命令の所要時間を比較する。」</div></div>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">命令タイプ</th><th style="text-align:left">通過するブロック</th><th style="text-align:center">合計遅延</th><th style="text-align:center">1 サイクル <code>850 ps</code> に対するムダ時間</th></tr></thead><tbody><tr><td style="text-align:left"><strong><code>add</code>（R 形式）</strong></td><td style="text-align:left">IMEM → RF → ALU → WB MUX</td><td style="text-align:center"><code>650 ps</code></td><td style="text-align:center"><code>200 ps</code>（24% が待ち時間）</td></tr><tr><td style="text-align:left"><strong><code>beq</code>（分岐）</strong></td><td style="text-align:left">IMEM → RF → ALU（比較）→ PC MUX</td><td style="text-align:center"><code>620 ps</code></td><td style="text-align:center"><code>230 ps</code>（27% が待ち時間）</td></tr><tr><td style="text-align:left"><strong><code>sw</code>（ストア）</strong></td><td style="text-align:left">IMEM → RF → ALU → DMEM 書込み</td><td style="text-align:center"><code>750 ps</code></td><td style="text-align:center"><code>100 ps</code>（12% が待ち時間）</td></tr><tr><td style="text-align:left"><strong><code>lw</code>（ロード）</strong></td><td style="text-align:left"><strong>IMEM → RF → ALU → DMEM → WB MUX</strong></td><td style="text-align:center"><strong><code>850 ps</code></strong></td><td style="text-align:center"><strong>臨界経路（Critical Path）！</strong></td></tr></tbody></table></div>
+<div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（；･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「うわっ……<code>lw</code> だけは命令メモリ、レジスタ、ALU、データメモリ、ライトバックの <strong>全部乗せフルコース</strong> を 1 クロックで走らなきゃいけないのか！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「そうだ。STA の Setup 制約は <strong>一番遅い経路（臨界経路：Critical Path）</strong> で決まるから、プログラムの 8 割が軽い <code>add</code> や <code>beq</code> でも、クロック周期は強制的に <code>lw</code> の <code>850 ps</code>（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>max</mi><mo>⁡</mo></msub><mo>≈</mo><mn>1.18</mn><mtext> </mtext><mtext>GHz</mtext></mrow><annotation encoding="application/x-tex">f_{\max} \approx 1.18\,\text{GHz}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10764em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">1.18</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">GHz</span></span></span></span></span></span>）に縛り付けられる。しかも実チップではキャッシュのタグ比較や長い配線 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">RC</span></span></span></span></span> も乗るからもっと遅くなる。<br>おまけに単一サイクルでは、IMEM と DMEM を 1 サイクル中に別々のアドレスで同時に叩くため、メモリが 2 系統必要だし、ALU も『演算用』と『<code>PC+4</code> 用』と『<code>PC+imm</code> 用』で加算器を 3 個もバラバラに持つ羽目になる。」</div></div>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「じゃあ速くするには 2 つのアプローチがあるわけだおな！ 1 つは <strong>ALU やレジスタなどの部品そのものを物理的に爆速化する（第 2・3 章）</strong> こと、もう 1 つは <strong>長い <code>lw</code> の一本道を何段かに輪切りにして流れ作業にする（第 4 章パイプライン）</strong> ことだお！」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「大正解だ。次の第 2 章では、まず CPU の心臓部である演算器（ALU）の中身をバラして、たった 1 文字の <code>+</code> の裏側にあるゲートと配線の死闘を見ていくぞ。」</div></div>
+<div class="callout callout-tip"><div class="callout-badge">HISTORY / 小話</div><p class="md-p"><strong>📜 歴史小話：RISC 革命の源流 ── IBM 801（1975）から Berkeley RISC / Stanford MIPS（1981）、そして RISC-V（2010〜）</strong><br>1970 年代まではメモリが高価でコンパイラも未熟だったため、1 命令で複雑な処理をする CISC（Complex Instruction Set Computer）が主流だった。これに真っ向から挑んだのが、IBM の <strong>John Cocke</strong> らによる <strong>IBM 801（1975〜80 年）</strong> で、「単純な固定長命令を高速クロックで回す方が結局速い」という RISC の基本思想を確立した（Cocke は 1987 年チューリング賞）。<br>続いて 1981 年、UC Berkeley の <strong>David Patterson</strong> らが <strong>RISC-I</strong>、Stanford の <strong>John Hennessy</strong> らが <strong>MIPS</strong> を発表（両氏は 2017 年チューリング賞を共同受賞）。そして 2010 年、同じく UC Berkeley の <strong>Krste Asanović、Andrew Waterman、Yunsup Lee</strong> らが、40 年分の失敗と教訓をすべて削ぎ落としたオープン ISA <strong>RISC-V</strong> を設計した。「即値ビットをバラしてでも <code>rs1/rs2/rd</code> と符号ビットを固定する」という割り切りは、半世紀の CPU 回路史の結晶なのである。</p></div>
+<hr class="section-divider"><nav class="pager" aria-label="章ナビゲーション"><a class="pager-card pager-prev" href="ch00.html"><span class="pager-dir">← 前のページ</span><span class="pager-title">第0章：CPU 回路屋の 5 分サバイバル基礎</span></a><a class="pager-card pager-home" href="index.html">📚 表紙・目次</a><a class="pager-card pager-next" href="ch02.html"><span class="pager-dir">次のページ →</span><span class="pager-title">第2章：演算器（ALU）の回路物理 ── なぜ 32-bit 加算器は遅く、どう速くするか</span></a></nav>
+    </main>
+  </div>
+
+  <div id="lightbox" role="dialog" aria-modal="true">
+    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-cap"></div>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    // Theme toggle
+    const themeBtn = document.getElementById('theme-toggle');
+    const savedTheme = localStorage.getItem('cpu-theme') || 'light';
+    root.setAttribute('data-theme', savedTheme);
+    themeBtn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+    themeBtn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('cpu-theme', next);
+      themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+      window.dispatchEvent(new CustomEvent('cpu-theme-change', { detail: { theme: next } }));
+    });
+
+    // Mobile TOC toggle
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('menu-toggle').addEventListener('click', () => sidebar.classList.toggle('open'));
+    sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => sidebar.classList.remove('open')));
+
+    // Reading progress (& ScrollSpy on all.html)
+    const bar = document.getElementById('progress-bar');
+    const isAllPage = document.body.classList.contains('all-page');
+    const headings = isAllPage ? Array.from(document.querySelectorAll('h2.chapter-h2')) : [];
+    const tocLinks = isAllPage ? Array.from(document.querySelectorAll('.toc-link[href^="#"]')) : [];
+    window.addEventListener('scroll', () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = (maxScroll > 0 ? (window.scrollY / maxScroll) * 100 : 0) + '%';
+      if (isAllPage && headings.length) {
+        let cur = headings[0]?.id;
+        for (const h of headings) {
+          if (h.getBoundingClientRect().top <= 110) cur = h.id;
+        }
+        tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+      }
+    }, { passive: true });
+
+    // Lightbox (copies already KaTeX-rendered figcaption HTML!)
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+    const lbCap = document.getElementById('lightbox-cap');
+    document.querySelectorAll('.fig-img-wrap').forEach(wrap => {
+      wrap.addEventListener('click', () => {
+        lbImg.src = wrap.dataset.zoomSrc;
+        const figcap = wrap.closest('figure')?.querySelector('figcaption');
+        lbCap.innerHTML = figcap ? figcap.innerHTML : '';
+        lb.classList.add('open');
+      });
+    });
+    lb.addEventListener('click', e => { if (e.target.tagName !== 'A') lb.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  </script>
+</body>
+</html>
