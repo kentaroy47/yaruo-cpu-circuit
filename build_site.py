@@ -138,9 +138,13 @@ def parse_markdown(md):
     lines = md.splitlines()
     out = []
     toc = []
+    headings_meta = []
     i = 0
     n = len(lines)
     sec_counter = 0
+    sub_counter = 0
+    hist_counter = 0
+    col_counter = 0
 
     def is_table_sep(line):
         return bool(re.match(r'^\s*\|?[\s:\-]+\|[\s:\-|]+\|?\s*$', line))
@@ -170,8 +174,10 @@ def parse_markdown(md):
             assert demo_id in DEMO_SPECS, f"Unknown demo directive: {demo_id}"
             spec = DEMO_SPECS[demo_id]
             used_demos.append(demo_id)
+            demo_anchor = f"demo-{demo_id}"
+            headings_meta.append(("demo", demo_anchor, f'🧪 体験デモ：{spec["title"]}'))
             out.append(
-                f'<details class="demo-card" data-demo="{demo_id}"{open_attr}>'
+                f'<details id="{demo_anchor}" class="demo-card" data-demo="{demo_id}"{open_attr}>'
                 f'<summary>'
                 f'<span class="demo-badge">🧪 動かして体感</span>'
                 f'<span class="demo-title">{html.escape(spec["title"])}</span>'
@@ -237,7 +243,7 @@ def parse_markdown(md):
                     inner_lines.append(lines[i])
                 i += 1
             i += 1
-            inner_html, _, inner_demos = parse_markdown("\n".join(inner_lines))
+            inner_html, _, inner_demos, _ = parse_markdown("\n".join(inner_lines))
             used_demos.extend(inner_demos)
             out.append(f'<details class="drill-details"><summary>{summary_html}</summary><div class="drill-body">{inner_html}</div></details>')
             continue
@@ -251,13 +257,31 @@ def parse_markdown(md):
             if q_lines and re.match(r'^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]', q_lines[0]):
                 alert_type = re.match(r'^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]', q_lines[0]).group(1).lower()
                 q_lines = q_lines[1:]
-            inner_html, _, inner_demos = parse_markdown("\n".join(q_lines))
+            inner_html, _, inner_demos, _ = parse_markdown("\n".join(q_lines))
             used_demos.extend(inner_demos)
             label_map = {"note": "NOTE", "tip": "HISTORY / 小話", "important": "IMPORTANT", "warning": "WARNING", "caution": "CAUTION"}
-            out.append(f'<div class="callout callout-{alert_type}"><div class="callout-badge">{label_map[alert_type]}</div>{inner_html}</div>')
+            badge_txt = label_map[alert_type]
+            id_attr = ""
+            first_q = q_lines[0].strip() if q_lines else ""
+            if alert_type == "tip" and ("歴史" in first_q or "コラム" in first_q):
+                hist_counter += 1
+                hid = f"history-{hist_counter}"
+                id_attr = f' id="{hid}"'
+                htitle = re.sub(r'^\*\*|\*\*$', '', first_q)
+                headings_meta.append(("history", hid, htitle))
+                if "コラム" in first_q:
+                    badge_txt = "COLUMN / 歴史＆比較コラム"
+            elif alert_type == "note" and "コラム" in first_q:
+                col_counter += 1
+                cid = f"column-{col_counter}"
+                id_attr = f' id="{cid}"'
+                ctitle = re.sub(r'^\*\*|\*\*$', '', first_q)
+                headings_meta.append(("column", cid, ctitle))
+                badge_txt = "COLUMN / 深掘りコラム"
+            out.append(f'<div{id_attr} class="callout callout-{alert_type}"><div class="callout-badge">{badge_txt}</div>{inner_html}</div>')
             continue
 
-        m_h = re.match(r'^(#{1,3})\s+(.*)$', stripped)
+        m_h = re.match(r'^(#{1,4})\s+(.*)$', stripped)
         if m_h:
             lvl = len(m_h.group(1))
             raw_title = m_h.group(2).strip()
@@ -271,12 +295,21 @@ def parse_markdown(md):
                     sid = f"sec-{sec_counter}"
                     clean_toc = re.sub(r'[`*]', '', raw_title)
                     toc.append((sid, clean_toc))
+                    headings_meta.append((2, sid, raw_title))
                     out.append(f'<h2 id="{sid}" class="chapter-h2">{format_inline(raw_title)}</h2>')
-            else:
+            elif lvl == 3:
                 if raw_title.startswith("──"):
                     out.append(f'<p class="chapter-tagline">{format_inline(raw_title)}</p>')
                 else:
-                    out.append(f'<h3 class="chapter-h3">{format_inline(raw_title)}</h3>')
+                    sub_counter += 1
+                    hid = f"sub-{sub_counter}"
+                    headings_meta.append((3, hid, raw_title))
+                    out.append(f'<h3 id="{hid}" class="chapter-h3">{format_inline(raw_title)}</h3>')
+            else:
+                sub_counter += 1
+                hid = f"sub-{sub_counter}"
+                headings_meta.append((4, hid, raw_title))
+                out.append(f'<h4 id="{hid}" class="chapter-h4">{format_inline(raw_title)}</h4>')
             i += 1
             continue
 
@@ -341,7 +374,7 @@ def parse_markdown(md):
             role, badge = spk_map[speaker]
             i += 1
             body_lines = []
-            while i < n and lines[i].strip() and not re.match(r'^(#{1,3}\s|```|!\[|\$\$|>|---|\||<!--\s*DEMO:|`.+`\s*(やる夫|やらない夫|長門有希|長門|できる夫|涼宮ハルヒ|ハルヒ)\s*$|[-*]\s|\d+\.\s)', lines[i].strip()):
+            while i < n and lines[i].strip() and not re.match(r'^(#{1,4}\s|```|!\[|\$\$|>|---|\||<!--\s*DEMO:|`.+`\s*(やる夫|やらない夫|長門有希|長門|できる夫|涼宮ハルヒ|ハルヒ)\s*$|[-*]\s|\d+\.\s)', lines[i].strip()):
                 body_lines.append(lines[i].strip())
                 i += 1
             body_html = "<br>".join(format_inline(bl) for bl in body_lines)
@@ -385,12 +418,12 @@ def parse_markdown(md):
             continue
 
         p_lines = []
-        while i < n and lines[i].strip() and not re.match(r'^(#{1,3}\s|```|!\[|\$\$|>|---|\||<!--\s*DEMO:|`.+`\s*(やる夫|やらない夫|長門有希|長門|できる夫|涼宮ハルヒ|ハルヒ)\s*$|[-*]\s|\d+\.\s|<details>)', lines[i].strip()):
+        while i < n and lines[i].strip() and not re.match(r'^(#{1,4}\s|```|!\[|\$\$|>|---|\||<!--\s*DEMO:|`.+`\s*(やる夫|やらない夫|長門有希|長門|できる夫|涼宮ハルヒ|ハルヒ)\s*$|[-*]\s|\d+\.\s|<details>)', lines[i].strip()):
             p_lines.append(lines[i].strip())
             i += 1
         out.append(f'<p class="md-p">{"<br>".join(format_inline(pl) for pl in p_lines)}</p>')
 
-    return "\n".join(out), toc, used_demos
+    return "\n".join(out), toc, used_demos, headings_meta
 
 def split_into_sections(raw_md):
     """Split markdown into logical sections by top-level H2 headers."""
@@ -584,7 +617,42 @@ SHARED_CSS = """
       font-size: 14px; font-weight: 700; color: var(--accent);
       margin: -2px 0 18px;
     }
-    .chapter-h3 { font-size: 17.5px; margin: 28px 0 10px; color: var(--text); }
+    .chapter-h3 { font-size: 17.5px; margin: 28px 0 10px; color: var(--text); scroll-margin-top: 72px; }
+    .chapter-h4 {
+      font-size: 15.2px; margin: 22px 0 8px; padding-left: 10px;
+      border-left: 3px solid var(--accent); color: var(--text); scroll-margin-top: 72px;
+    }
+    .chapter-toc {
+      margin: 14px 0 24px; padding: 14px 18px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+    }
+    .chapter-toc-title {
+      font-size: 12px; font-weight: 800; letter-spacing: 0.05em;
+      color: var(--accent); margin: 0 0 8px; display: flex; align-items: center; gap: 6px;
+    }
+    .chapter-toc-list {
+      list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px;
+    }
+    .chapter-toc-item a {
+      display: inline-block; font-size: 13.5px; font-weight: 600; color: var(--text);
+      line-height: 1.5; padding: 2px 4px; border-radius: 5px;
+    }
+    .chapter-toc-item a:hover { color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+    .chapter-toc-item.lvl-4 { padding-left: 18px; }
+    .chapter-toc-item.lvl-4 a { font-size: 12.6px; font-weight: 500; color: var(--text-muted); }
+    .chapter-toc-item.lvl-4 a:hover { color: var(--accent); }
+    .chapter-toc-extras {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 9px;
+      border-top: 1px dashed var(--border);
+    }
+    .chapter-toc-chip {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--accent);
+    }
+    .chapter-toc-chip:hover { border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+    .demo-card, .callout { scroll-margin-top: 72px; }
     .section-divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
     .md-p { margin: 12px 0; }
     .md-list { margin: 10px 0 16px; padding-left: 24px; }
@@ -620,6 +688,17 @@ SHARED_CSS = """
     }
     .hero-actions .btn { padding: 10px 18px; font-size: 14px; border-radius: 10px; }
 
+    .part-heading {
+      font-size: 16.5px; font-weight: 800; margin: 22px 0 10px;
+      padding: 8px 14px; border-radius: 9px;
+      background: var(--accent-soft); color: var(--accent);
+      border-left: 4px solid var(--accent);
+    }
+    .sidebar-part {
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em;
+      color: var(--accent); margin: 10px 6px 4px; padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
     .chap-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 14px; margin: 16px 0 24px;
@@ -1039,6 +1118,49 @@ def build_pager(prev_item, next_item):
         next_html = '<div></div>'
     return f'<nav class="pager" aria-label="章ナビゲーション">{prev_html}{home_html}{next_html}</nav>'
 
+def build_chapter_toc_html(headings_meta, include_h2=False):
+    """Build an in-page TOC box with anchor links for a chapter or appendix page."""
+    main_items = []
+    extras = []
+    for kind, anchor_id, raw_title in headings_meta:
+        if kind in ("demo", "history", "column"):
+            extras.append((anchor_id, raw_title))
+        elif (include_h2 and kind == 2) or (not include_h2 and kind in (3, 4)):
+            main_items.append((kind, anchor_id, raw_title))
+    if not main_items and not extras:
+        return ""
+    lis = []
+    for kind, anchor_id, raw_title in main_items:
+        cls = "chapter-toc-item lvl-4" if kind == 4 else "chapter-toc-item"
+        prefix = "↳ " if kind == 4 else "• "
+        lis.append(f'<li class="{cls}"><a href="#{anchor_id}">{prefix}{format_inline(raw_title)}</a></li>')
+    extras_html = ""
+    if extras:
+        chips = "".join(
+            f'<a class="chapter-toc-chip" href="#{aid}">{format_inline(title)}</a>'
+            for aid, title in extras
+        )
+        extras_html = f'<div class="chapter-toc-extras">{chips}</div>'
+    return (
+        '<nav class="chapter-toc" aria-label="この章の目次">'
+        '<div class="chapter-toc-title">📑 この章の目次（クリックで各節へジャンプ）</div>'
+        f'<ul class="chapter-toc-list">{"".join(lis)}</ul>'
+        f'{extras_html}'
+        '</nav>'
+    )
+
+def inject_chapter_toc(body_html, toc_html):
+    """Insert chapter TOC right after chapter-tagline (or chapter-h2 if no tagline)."""
+    if not toc_html:
+        return body_html
+    m = re.search(r'<p class="chapter-tagline">.*?</p>', body_html, re.S)
+    if m:
+        return body_html[:m.end()] + "\n" + toc_html + body_html[m.end():]
+    m2 = re.search(r'<h2\b[^>]*class="chapter-h2"[^>]*>.*?</h2>', body_html, re.S)
+    if m2:
+        return body_html[:m2.end()] + "\n" + toc_html + body_html[m2.end():]
+    return toc_html + "\n" + body_html
+
 def clean_plain(s):
     return re.sub(r'[`*]', '', s)
 
@@ -1086,6 +1208,12 @@ def main():
     def make_multipage_sidebar(active_file):
         parts = ['<div class="sidebar-title">Chapters / 章別目次</div>']
         for fn, lbl, _ in nav_pages:
+            if fn == "ch00.html":
+                parts.append('<div class="sidebar-part">第 1 部：アーキテクチャ編（仕組み）</div>')
+            elif fn == "ch08.html":
+                parts.append('<div class="sidebar-part">第 2 部：回路・タイミング実装編</div>')
+            elif fn == "appendix.html":
+                parts.append('<div class="sidebar-part">付録・演習</div>')
             cls = "toc-link active" if fn == active_file else "toc-link"
             parts.append(f'<a class="{cls}" href="{fn}">{html.escape(lbl)}</a>')
         parts.append('<hr class="sidebar-sep">')
@@ -1095,22 +1223,22 @@ def main():
     pages_raw = {}
 
     # 1. Cover page: index.html
-    pre_html, _, _ = parse_markdown(preamble_md)
-    road_html, _, _ = parse_markdown(roadmap_sec[1]) if roadmap_sec else ("", [], [])
+    pre_html, _, _, _ = parse_markdown(preamble_md)
+    road_html, _, _, _ = parse_markdown(roadmap_sec[1]) if roadmap_sec else ("", [], [], [])
 
     cast_html = """
     <div class="cast-grid">
       <div class="cast-card yaruo">
         <div class="cast-title"><code>（　＾ω＾）</code> やる夫</div>
-        <div class="cast-desc">C 言語と基本の Verilog（always_ff）だけ知っている初心者。素朴な疑問をそのままぶつける。</div>
+        <div class="cast-desc">C 言語など基本のプログラムは少し分かるが、CPU の中身やハードウェア回路は完全初心者。素朴な疑問をそのままぶつける。</div>
       </div>
       <div class="cast-card yaranaio">
         <div class="cast-title"><code>（　´_ゝ`）</code> やらない夫</div>
-        <div class="cast-desc">現役の CPU RTL＆物理設計エンジニア。淡々とゲート・タイミング・面積・配線の現実を説明する。</div>
+        <div class="cast-desc">現役の CPU アーキテクチャ＆物理設計エンジニア。前半は仕組みを噛み砕き、後半はゲート・タイミング・配線の現実を解説する。</div>
       </div>
       <div class="cast-card nagato">
         <div class="cast-title"><code>川 ﾟ -ﾟ)</code> 長門有希</div>
-        <div class="cast-desc">STA タイミング式・RISC-V 命令仕様・面積/遅延見積り・一次論文＆歴史データの係。</div>
+        <div class="cast-desc">RISC-V 命令仕様・性能見積り・STA / 配線 RC 数式・一次論文＆歴史データの係。</div>
       </div>
       <div class="cast-card dekiruo">
         <div class="cast-title"><code>（　･∀･）</code> できる夫</div>
@@ -1122,18 +1250,21 @@ def main():
       </div>
     </div>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="ch00.html">🚀 第 0 章（5 分基礎）から始める →</a>
-      <a class="btn" href="ch01.html">⚡ 第 1 章（RISC-V 単一サイクル CPU）へ進む</a>
+      <a class="btn btn-primary" href="ch00.html">🚀 第 0 章（そもそも CPU とは？）から始める →</a>
+      <a class="btn" href="ch08.html">⚡ 第 8 章（STA・配線 RC・RTL 実装編）へ</a>
       <a class="btn" href="appendix.html">📊 全世代比較表 ＆ 卒業ドリル（20問）</a>
       <a class="btn" href="all.html">📄 全章 1 ページで開く（Ctrl+F 検索）</a>
     </div>
     """
 
-    cards = ['<h2 class="chapter-h2">各章メニュー（第 0 章〜第 10 章 ＋ 付録）</h2><div class="chap-grid">']
+    cards = ['<h2 class="chapter-h2">各章メニュー（第 1 部：アーキテクチャ編 → 第 2 部：回路・タイミング実装編）</h2>']
+    cards.append('<div class="part-heading">📘 第 1 部：アーキテクチャ編（第 0〜7 章）── まず CPU の仕組みをゼロから掴む</div><div class="chap-grid">')
     for cnum, ctitle, _ in chapters:
+        if cnum == 8:
+            cards.append('</div><div class="part-heading">🔧 第 2 部：回路実装（インプリ）＆タイミング物理編（第 8〜10 章）── シリコン上で GHz 動作させる</div><div class="chap-grid">')
         fname = f"ch{cnum:02d}.html"
         sub = format_inline(chap_summaries.get(cnum, ""))
-        num_lbl = "Chapter 00 · 初心者向け 5分基礎" if cnum == 0 else f"Chapter {cnum:02d}"
+        num_lbl = "Chapter 00 · 完全初心者向け入門" if cnum == 0 else f"Chapter {cnum:02d}"
         cards.append(
             f'<a class="chap-card" href="{fname}">'
             f'<div class="chap-num">{num_lbl}</div>'
@@ -1157,7 +1288,9 @@ def main():
     # 2. Chapter pages: ch00.html .. ch10.html
     for pos, (cnum, ctitle, sec_md) in enumerate(chapters, 1):
         fname = f"ch{cnum:02d}.html"
-        ch_body, _, ch_demos = parse_markdown(sec_md)
+        ch_body, _, ch_demos, ch_meta = parse_markdown(sec_md)
+        ch_toc_html = build_chapter_toc_html(ch_meta, include_h2=False)
+        ch_body = inject_chapter_toc(ch_body, ch_toc_html)
         crumb = f'<div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>第 {cnum} 章</span></div>'
         prev_item = nav_pages[pos - 1]
         next_item = nav_pages[pos + 1]
@@ -1169,16 +1302,17 @@ def main():
 
     # 3. Appendix page: appendix.html
     app_md = "\n\n---\n\n".join(sec_md for _, sec_md in appendix_secs)
-    app_body, _, app_demos = parse_markdown(app_md)
+    app_body, _, app_demos, app_meta = parse_markdown(app_md)
+    app_toc_html = build_chapter_toc_html(app_meta, include_h2=True)
     app_crumb = '<div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>付録（比較表・演習・参考文献）</span></div>'
     app_pager = build_pager(nav_pages[-2], None)
     pages_raw["appendix.html"] = build_shell(
-        "比較表・卒業ドリル・参考文献", make_multipage_sidebar("appendix.html"), app_crumb + app_body + app_pager,
+        "比較表・卒業ドリル・参考文献", make_multipage_sidebar("appendix.html"), app_crumb + app_toc_html + app_body + app_pager,
         "appendix.html", include_mermaid=False, include_demos=bool(app_demos)
     )
 
     # 4. Single-page complete edition: all.html
-    all_body, all_toc, all_demos = parse_markdown(raw_md)
+    all_body, all_toc, all_demos, _ = parse_markdown(raw_md)
     all_sidebar_parts = [
         '<div class="sidebar-title">All-in-One / 全章目次</div>',
         '<a class="toc-link" href="index.html">📚 章別ページ版へ戻る</a>',
