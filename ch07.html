@@ -340,12 +340,35 @@
     [data-theme="dark"] .callout-tip { background: #042f2e; border-left-color: #2dd4bf; }
     [data-theme="dark"] .callout-tip .callout-badge { color: #5eead4; }
 
+    .code-block {
+      margin: 16px 0; border-radius: 10px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid #1e293b;
+      box-shadow: 0 3px 14px rgba(2, 6, 23, 0.16);
+    }
+    .code-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 14px; background: #1e293b; border-bottom: 1px solid #334155;
+    }
+    .code-lang {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      color: #93c5fd; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
     .diagram-pre {
       background: var(--code-bg); color: var(--code-fg);
-      padding: 16px 18px; border-radius: 10px; overflow-x: auto;
-      font-size: 12.5px; line-height: 1.5; margin: 16px 0;
+      padding: 15px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 13px; line-height: 1.58; margin: 0;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+    .code-block .diagram-pre { border-radius: 0; }
     .diagram-pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .tok-kw    { color: #c084fc; font-weight: 700; }
+    .tok-mod   { color: #34d399; font-weight: 700; }
+    .tok-num   { color: #fbbf24; }
+    .tok-sys   { color: #38bdf8; font-weight: 600; }
+    .tok-const { color: #f472b6; }
+    .tok-str   { color: #a3e635; }
+    .tok-op    { color: #67e8f9; }
+    .tok-cmt   { color: #94a3b8; font-style: italic; }
     .mermaid-card {
       background: #ffffff; border: 1px solid var(--border);
       border-radius: 12px; padding: 18px; margin: 20px 0; overflow-x: auto; text-align: center;
@@ -564,7 +587,7 @@
       <div class="sidebar-title">Chapters / 章別目次</div>
 <a class="toc-link" href="index.html">🏠 表紙・全体ロードマップ</a>
 <div class="sidebar-part">第 1 部：アーキテクチャ編（仕組み）</div>
-<a class="toc-link" href="ch00.html">第0章：そもそも CPU とは何か？ ── 5 大要素と命令実行の仕組み</a>
+<a class="toc-link" href="ch00.html">第0章：そもそも CPU とは何か？ ── 5 大要素・組み合わせ回路 vs 順序回路・命令実行の仕組み</a>
 <a class="toc-link" href="ch01.html">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</a>
 <a class="toc-link" href="ch02.html">第2章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</a>
 <a class="toc-link" href="ch03.html">第3章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ）</a>
@@ -580,6 +603,12 @@
 <a class="toc-link" href="appendix.html">📊 比較表・卒業ドリル(20問)・参考文献</a>
 <hr class="sidebar-sep">
 <a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>
+<hr class="sidebar-sep">
+<div class="sidebar-title">Series / 姉妹編（全4冊）</div>
+<a class="toc-link" href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/">← kentaroy47.github.io</a>
     </nav>
     <main class="content">
       <div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>第 7 章</span></div><h2 id="sec-1" class="chapter-h2">第7章：データ並列と AI 時代の演算ハードウェア（SIMD・RVV・シストリックアレイ）</h2>
@@ -611,40 +640,40 @@
 <p class="md-p">仕組みは驚くほど原始的で、そして物理的に無敵だ：</p>
 <ol class="md-list"><li><strong>超単純な積和セル（PE：Processing Element）を 2 次元格子状に敷き詰める</strong>：<ul><li>1 個の PE の中身は、<strong>「乗算器 1 個 ＋ 加算器 1 個 ＋ パイプライン FF 数個」</strong> だけ。命令デコーダも CAM も分岐予測器もゼロ！</li><li>これを縦横に <code>128 × 128 = 16,384 個</code>（あるいは <code>256 × 256 = 65,536 個</code>！）タイル張りにする。</li></ul></li><li><strong>重み固定型（Weight-Stationary）バケツリレーの動作</strong>：<ul><li><strong>準備</strong>：最初に各 PE 内部のレジスタ <code>w_reg</code> へ、行列 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.05017em;">B</span></span></span></span></span> の重み（Weight）を 1 回だけロードしてじっと固定する。</li><li><strong>実行</strong>：クロックの拍動（Systole＝心臓の収縮！）に合わせて：</li><li>左端から入力活性化データ <code>a</code>（図 7-1(c) の <code>X_in</code> に相当）を 1 サイクルずつ斜め（階段状スキュー）に流し込み、各 PE は計算に使った <code>a</code> をそのまま <strong>1 サイクル後に右隣の PE へバケツリレー</strong> する！</li><li>上端から部分和 <code>psum_in</code> を流し込み、各 PE は <strong><code>psum_out &lt;= psum_in + a * w_reg</code></strong> を計算して <strong>1 サイクル後に真下の PE へバケツリレー</strong> する！</li></ul></li><li><strong>なぜ電力効率が汎用 CPU の数十〜百倍になるのか？</strong>：<ul><li>SRAM からたった 1 回読み出した入力 <code>a</code> が、<strong>二度と SRAM やレジスタファイルに触ることなく、128 個の PE を横断して 128 回タダで使い回される</strong>！</li><li>しかも各 PE が結ぶ配線は <strong>「隣の数ミクロン先」の超短距離フリップフロップ間接続だけ</strong> なので、長いグローバル配線容量（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mtext>wire</mtext></msub></mrow><annotation encoding="application/x-tex">C_{\text{wire}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">wire</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>）もバイパス MUX も一切なく、極めて低いエネルギーで毎クロック数万回の MAC を並列達成できるんだ！</li></ul></li></ol>
 <p class="md-p">このシストリックアレイの最小構成単位である <strong>1-PE MAC セル（Weight-Stationary、<code>INT8 × INT8 → INT32</code> 累算）</strong> は、なんとたった 30 行の合成可能 Verilog で書けてしまう！ これを 2 次元 <code>generate</code> ループで <code>128 × 128</code> 個並べるだけで、現代 AI 半導体の心臓部が物理的に組み上がるんだ。</p>
-<pre class="diagram-pre"><code class="lang-systemverilog">// シストリックアレイ 1-PE（Weight-Stationary 積和セル：INT8 x INT8 -&gt; INT32）
-module pe_mac_ws #(
-    parameter int IN_W  = 8,   // 入力活性化・重み幅（例: 符号付き INT8）
-    parameter int ACC_W = 32   // 部分和幅（オーバーフロー防止のため 32-bit へ拡張）
+<div class="code-block"><div class="code-hdr"><span class="code-lang">SystemVerilog (合成可能 RTL)</span></div><pre class="diagram-pre"><code class="lang-systemverilog"><span class="tok-cmt">// シストリックアレイ 1-PE（Weight-Stationary 積和セル：INT8 x INT8 -&gt; INT32）</span>
+<span class="tok-kw">module</span> <span class="tok-mod">pe_mac_ws</span> #(
+    <span class="tok-kw">parameter</span> <span class="tok-kw">int</span> <span class="tok-const">IN_W</span>  = <span class="tok-num">8</span>,   <span class="tok-cmt">// 入力活性化・重み幅（例: 符号付き INT8）</span>
+    <span class="tok-kw">parameter</span> <span class="tok-kw">int</span> <span class="tok-const">ACC_W</span> = <span class="tok-num">32</span>   <span class="tok-cmt">// 部分和幅（オーバーフロー防止のため 32-bit へ拡張）</span>
 ) (
-    input  logic                     clk,
-    input  logic                     rst_n,
-    input  logic                     load_w,   // 1 のとき w_in を内部重みレジスタへ取込
-    input  logic signed [IN_W-1:0]   w_in,     // 上隣 PE からの重みシリアルロード入力
-    input  logic signed [IN_W-1:0]   a_in,     // 左隣 PE からの入力活性化データ（X_in）
-    input  logic signed [ACC_W-1:0]  psum_in,  // 上隣 PE からの部分和入力
-    output logic signed [IN_W-1:0]   w_out,    // 下隣 PE へ重みロードを数珠繋ぎする出力
-    output logic signed [IN_W-1:0]   a_out,    // 右隣 PE へ渡す入力（1 サイクル後）
-    output logic signed [ACC_W-1:0]  psum_out  // 下隣 PE へ渡す更新済み部分和
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>                     clk,
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>                     rst_n,
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>                     load_w,   <span class="tok-cmt">// 1 のとき w_in を内部重みレジスタへ取込</span>
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span> <span class="tok-kw">signed</span> [<span class="tok-const">IN_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>]   w_in,     <span class="tok-cmt">// 上隣 PE からの重みシリアルロード入力</span>
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span> <span class="tok-kw">signed</span> [<span class="tok-const">IN_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>]   a_in,     <span class="tok-cmt">// 左隣 PE からの入力活性化データ（X_in）</span>
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span> <span class="tok-kw">signed</span> [<span class="tok-const">ACC_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>]  psum_in,  <span class="tok-cmt">// 上隣 PE からの部分和入力</span>
+    <span class="tok-kw">output</span> <span class="tok-kw">logic</span> <span class="tok-kw">signed</span> [<span class="tok-const">IN_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>]   w_out,    <span class="tok-cmt">// 下隣 PE へ重みロードを数珠繋ぎする出力</span>
+    <span class="tok-kw">output</span> <span class="tok-kw">logic</span> <span class="tok-kw">signed</span> [<span class="tok-const">IN_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>]   a_out,    <span class="tok-cmt">// 右隣 PE へ渡す入力（1 サイクル後）</span>
+    <span class="tok-kw">output</span> <span class="tok-kw">logic</span> <span class="tok-kw">signed</span> [<span class="tok-const">ACC_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>]  psum_out  <span class="tok-cmt">// 下隣 PE へ渡す更新済み部分和</span>
 );
-    logic signed [IN_W-1:0]     w_reg;   // PE 内部に固定保持する重み
-    logic signed [2*IN_W-1:0]   prod;    // 8x8 -&gt; 16-bit 符号付き積
+    <span class="tok-kw">logic</span> <span class="tok-kw">signed</span> [<span class="tok-const">IN_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>]     w_reg;   <span class="tok-cmt">// PE 内部に固定保持する重み</span>
+    <span class="tok-kw">logic</span> <span class="tok-kw">signed</span> [<span class="tok-num">2</span>*<span class="tok-const">IN_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>]   prod;    <span class="tok-cmt">// 8x8 -&gt; 16-bit 符号付き積</span>
 
-    assign w_out = w_reg;                // load_w=1 の間、縦列シフトレジスタとして重みを充填
-    assign prod  = a_in * w_reg;
+    <span class="tok-kw">assign</span> w_out = w_reg;                <span class="tok-cmt">// load_w=1 の間、縦列シフトレジスタとして重みを充填</span>
+    <span class="tok-kw">assign</span> prod  = a_in * w_reg;
 
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            w_reg    &lt;= &#x27;0;
-            a_out    &lt;= &#x27;0;
-            psum_out &lt;= &#x27;0;
-        end else begin
-            if (load_w)
-                w_reg &lt;= w_in;           // 重みを PE 内に常駐（Stationary）
-            a_out    &lt;= a_in;            // 入力を右隣 PE へバケツリレー
-            psum_out &lt;= psum_in + ACC_W&#x27;(prod);  // 積和結果を下隣 PE へバケツリレー
-        end
-    end
-endmodule</code></pre>
+    <span class="tok-kw">always_ff</span> @(<span class="tok-kw">posedge</span> clk <span class="tok-kw">or</span> <span class="tok-kw">negedge</span> rst_n) <span class="tok-kw">begin</span>
+        <span class="tok-kw">if</span> (!rst_n) <span class="tok-kw">begin</span>
+            w_reg    <span class="tok-op">&lt;=</span> <span class="tok-num">&#x27;0</span>;
+            a_out    <span class="tok-op">&lt;=</span> <span class="tok-num">&#x27;0</span>;
+            psum_out <span class="tok-op">&lt;=</span> <span class="tok-num">&#x27;0</span>;
+        <span class="tok-kw">end</span> <span class="tok-kw">else</span> <span class="tok-kw">begin</span>
+            <span class="tok-kw">if</span> (load_w)
+                w_reg <span class="tok-op">&lt;=</span> w_in;           <span class="tok-cmt">// 重みを PE 内に常駐（Stationary）</span>
+            a_out    <span class="tok-op">&lt;=</span> a_in;            <span class="tok-cmt">// 入力を右隣 PE へバケツリレー</span>
+            psum_out <span class="tok-op">&lt;=</span> psum_in + <span class="tok-const">ACC_W</span>&#x27;(prod);  <span class="tok-cmt">// 積和結果を下隣 PE へバケツリレー</span>
+        <span class="tok-kw">end</span>
+    <span class="tok-kw">end</span>
+<span class="tok-kw">endmodule</span></code></pre></div>
 <div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（ ﾟдﾟ）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うおおおおおおお！！ 現代 AI チップの化け物エンジンの中身って、分解してみたら <strong>たった 30 行の超シンプルなバケツリレー MAC セルを 2 次元にズラーッと並べてるだけ</strong> なのかお！？<br>しかも <code>INT8 × INT8</code> の積をそのまま 8-bit に足すとすぐ桁あふれ（オーバーフロー）するから、部分和 <code>psum</code> だけ <code>32-bit</code> に広げて正確に足し上げる（<code>ACC_W = 32</code>）っていう実務のツボまで見えるお！！」</div></div>
 <div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「そうだ。もちろん実際の AI チップでは、入力行列を階段状にスキューさせて流し込む入力バッファ、重みをバックグラウンドで入れ替えるダブルバッファ（影の <code>w_shadow</code> レジスタ）、BF16（16-bit AI 用浮動小数点）／FP8（8-bit 浮動小数点）対応、そして周囲を囲む大容量スクラッチパッド SRAM の供給帯域設計が腕の見せ所になる。だが物理的な本質は、まさにこの 1 個の <code>pe_mac_ws</code> に凝縮されているんだ。」</div></div>
 <figure class="fig-card"><div class="fig-img-wrap" data-zoom-src="images/cpu_ch7_simd_systolic.png"><img src="images/cpu_ch7_simd_systolic.png" alt="Chapter 7: Energy Breakdown (Horowitz), SIMD/RVV Lanes, and Systolic Array Dataflow" loading="lazy"><span class="zoom-hint">クリックで拡大</span></div><figcaption>図 7-1【演算エネルギー内訳・SIMD/RVV 並列レーン・シストリックアレイ】：(a) Mark Horowitz（ISSCC 2014）の 1 演算エネルギー比較（演算本体は数 pJ、制御とメモリ移動が数十〜数万倍）、(b) 1 デコーダで複数 ALU レーンを駆動して制御エネルギーを割り勘する SIMD / ベクタ並列実行（RVV ではさらに <code>vsetvl</code> で物理幅を隠蔽）、(c) Weight-Stationary シストリックアレイにおける入力 <code>X</code>（横流れ）と部分和 <code>psum</code>（縦流れ）のバケツリレーと 1-PE MAC 回路構造。</figcaption></figure>

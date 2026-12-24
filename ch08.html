@@ -340,12 +340,35 @@
     [data-theme="dark"] .callout-tip { background: #042f2e; border-left-color: #2dd4bf; }
     [data-theme="dark"] .callout-tip .callout-badge { color: #5eead4; }
 
+    .code-block {
+      margin: 16px 0; border-radius: 10px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid #1e293b;
+      box-shadow: 0 3px 14px rgba(2, 6, 23, 0.16);
+    }
+    .code-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 14px; background: #1e293b; border-bottom: 1px solid #334155;
+    }
+    .code-lang {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      color: #93c5fd; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
     .diagram-pre {
       background: var(--code-bg); color: var(--code-fg);
-      padding: 16px 18px; border-radius: 10px; overflow-x: auto;
-      font-size: 12.5px; line-height: 1.5; margin: 16px 0;
+      padding: 15px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 13px; line-height: 1.58; margin: 0;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+    .code-block .diagram-pre { border-radius: 0; }
     .diagram-pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .tok-kw    { color: #c084fc; font-weight: 700; }
+    .tok-mod   { color: #34d399; font-weight: 700; }
+    .tok-num   { color: #fbbf24; }
+    .tok-sys   { color: #38bdf8; font-weight: 600; }
+    .tok-const { color: #f472b6; }
+    .tok-str   { color: #a3e635; }
+    .tok-op    { color: #67e8f9; }
+    .tok-cmt   { color: #94a3b8; font-style: italic; }
     .mermaid-card {
       background: #ffffff; border: 1px solid var(--border);
       border-radius: 12px; padding: 18px; margin: 20px 0; overflow-x: auto; text-align: center;
@@ -564,7 +587,7 @@
       <div class="sidebar-title">Chapters / 章別目次</div>
 <a class="toc-link" href="index.html">🏠 表紙・全体ロードマップ</a>
 <div class="sidebar-part">第 1 部：アーキテクチャ編（仕組み）</div>
-<a class="toc-link" href="ch00.html">第0章：そもそも CPU とは何か？ ── 5 大要素と命令実行の仕組み</a>
+<a class="toc-link" href="ch00.html">第0章：そもそも CPU とは何か？ ── 5 大要素・組み合わせ回路 vs 順序回路・命令実行の仕組み</a>
 <a class="toc-link" href="ch01.html">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</a>
 <a class="toc-link" href="ch02.html">第2章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</a>
 <a class="toc-link" href="ch03.html">第3章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ）</a>
@@ -580,6 +603,12 @@
 <a class="toc-link" href="appendix.html">📊 比較表・卒業ドリル(20問)・参考文献</a>
 <hr class="sidebar-sep">
 <a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>
+<hr class="sidebar-sep">
+<div class="sidebar-title">Series / 姉妹編（全4冊）</div>
+<a class="toc-link" href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/">← kentaroy47.github.io</a>
     </nav>
     <main class="content">
       <div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>第 8 章</span></div><h2 id="sec-1" class="chapter-h2">第8章：【実装編】クロック同期・STA（Setup / Hold）・配線 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">RC</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">RC</span></span></span></span></span> と合成可能 RTL</h2>
@@ -714,27 +743,27 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「おい待て、その発想で新人が毎回やらかす <strong>3 大地雷</strong> を先に潰しておくぞ。Verilog はプログラミング言語じゃない。<strong>『どんな DFF と論理ゲートと配線を何本並べるか』を書くハードウェア記述言語（RTL：Register Transfer Level）</strong> だ。」</div></div>
 <ol class="md-list"><li><strong>地雷①：意図しないラッチ生成（Unintended Latch）</strong> <code>always_comb</code>（組み合わせ論理ブロック）の中で <code>if</code> に <code>else</code> を書き忘れたり、<code>case</code> に <code>default</code> がないと、ツールは「条件外のときは前の値を覚えておけ」と解釈し、クロック同期でない <strong>レベル感応ラッチ</strong> を勝手に生やす。これが STA と製造テスト（DFT：出荷前検査のためのスキャン回路）を壊す。<strong>先頭で全出力にデフォルト値を代入する</strong> のがプロの鉄則だ。</li><li><strong>地雷②：1 サイクル内の巨大 MUX と除算器</strong> <code>assign q = a / b;</code> と 1 行書くのはタダだが、32-bit 整数除算を組み合わせ論理で合成すると、何百段もの直列ゲート（数百 FO4）と化け物面積が生成されてタイミングが大破する。深い <code>if-else if</code> 連鎖も、優先順位付き MUX が直列に積み上がってすぐ 15 FO4 予算を吹き飛ばす。</li><li><strong>地雷③：配列の読み出しポートをタダだと思う罠</strong> Verilog で <code>y = rf[a] + rf[b] + rf[c] + rf[d];</code> と書くのは簡単だが、物理シリコンでは配列に読み出しポートを 1 本足すたびに、巨大な <strong>マルチプレクサ（MUX：選択器）</strong> と縦横の配線網が増殖する（第 9 章の「ポート数二乗則」で地獄を見る）。</li></ol>
 <div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「この先ずっと使う、安全な合成可能 SystemVerilog の基本型だけここに貼っておく。<strong><code>always_comb</code> はブロッキング代入 <code>=</code> ＋先頭デフォルト値、<code>always_ff</code> はノンブロッキング代入 <code>&lt;=</code></strong>──この 2 行の癖だけは絶対に崩すな。」</div></div>
-<pre class="diagram-pre"><code class="lang-systemverilog">// 合成可能 RTL の基本作法：組み合わせ論理(MUX) と 順序回路(DFF) の明確な分離
-module safe_rtl_pattern (
-  input  logic        clk, rst_n,
-  input  logic        sel_add, valid_in,
-  input  logic [31:0] a, b,
-  output logic [31:0] q_reg
+<div class="code-block"><div class="code-hdr"><span class="code-lang">SystemVerilog (合成可能 RTL)</span></div><pre class="diagram-pre"><code class="lang-systemverilog"><span class="tok-cmt">// 合成可能 RTL の基本作法：組み合わせ論理(MUX) と 順序回路(DFF) の明確な分離</span>
+<span class="tok-kw">module</span> <span class="tok-mod">safe_rtl_pattern</span> (
+  <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>        clk, rst_n,
+  <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>        sel_add, valid_in,
+  <span class="tok-kw">input</span>  <span class="tok-kw">logic</span> [<span class="tok-num">31</span><span class="tok-op">:</span><span class="tok-num">0</span>] a, b,
+  <span class="tok-kw">output</span> <span class="tok-kw">logic</span> [<span class="tok-num">31</span><span class="tok-op">:</span><span class="tok-num">0</span>] q_reg
 );
-  logic [31:0] next_val; // 組み合わせ論理の出口（配線）
+  <span class="tok-kw">logic</span> [<span class="tok-num">31</span><span class="tok-op">:</span><span class="tok-num">0</span>] next_val; <span class="tok-cmt">// 組み合わせ論理の出口（配線）</span>
 
-  always_comb begin
-    next_val = q_reg;    // ★先頭デフォルト代入でラッチ生成を物理的に防ぐ
-    if (valid_in) begin
-      next_val = sel_add ? (a + b) : (a &amp; b); // 32-bit 2:1 MUX + 加算器/AND
-    end
-  end
+  <span class="tok-kw">always_comb</span> <span class="tok-kw">begin</span>
+    next_val = q_reg;    <span class="tok-cmt">// ★先頭デフォルト代入でラッチ生成を物理的に防ぐ</span>
+    <span class="tok-kw">if</span> (valid_in) <span class="tok-kw">begin</span>
+      next_val = sel_add <span class="tok-op">?</span> (a + b) <span class="tok-op">:</span> (a <span class="tok-op">&amp;</span> b); <span class="tok-cmt">// 32-bit 2:1 MUX + 加算器/AND</span>
+    <span class="tok-kw">end</span>
+  <span class="tok-kw">end</span>
 
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) q_reg &lt;= 32&#x27;d0;    // ★順序回路は必ずノンブロッキング代入 &lt;=
-    else        q_reg &lt;= next_val; // クロック立ち上がりで 32 個の DFF に一斉格納
-  end
-endmodule</code></pre>
+  <span class="tok-kw">always_ff</span> @(<span class="tok-kw">posedge</span> clk <span class="tok-kw">or</span> <span class="tok-kw">negedge</span> rst_n) <span class="tok-kw">begin</span>
+    <span class="tok-kw">if</span> (!rst_n) q_reg <span class="tok-op">&lt;=</span> <span class="tok-num">32&#x27;d0</span>;    <span class="tok-cmt">// ★順序回路は必ずノンブロッキング代入 &lt;=</span>
+    <span class="tok-kw">else</span>        q_reg <span class="tok-op">&lt;=</span> next_val; <span class="tok-cmt">// クロック立ち上がりで 32 個の DFF に一斉格納</span>
+  <span class="tok-kw">end</span>
+<span class="tok-kw">endmodule</span></code></pre></div>
 <div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「なるほど！ <code>always_comb</code> が DFF と DFF の間に挟まるゲートと MUX で、<code>always_ff</code> がその両端の DFF そのものなんだおな！ これでタイミング制約も合成可能 RTL の作法も完璧だお！ 次は第 9 章で、ALU（加算器・乗算器）と SRAM とクロック網のトランジスタ実装へ突撃するお！」</div></div>
 <hr class="section-divider">
 <div id="column-2" class="callout callout-note"><div class="callout-badge">COLUMN / 深掘りコラム</div><p class="md-p"><strong>💡 実務コラム：RTL は何の言語で書くべきか？（SystemVerilog / Chisel / Veryl / VHDL / HLS の現在地）</strong></p>

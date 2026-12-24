@@ -340,12 +340,35 @@
     [data-theme="dark"] .callout-tip { background: #042f2e; border-left-color: #2dd4bf; }
     [data-theme="dark"] .callout-tip .callout-badge { color: #5eead4; }
 
+    .code-block {
+      margin: 16px 0; border-radius: 10px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid #1e293b;
+      box-shadow: 0 3px 14px rgba(2, 6, 23, 0.16);
+    }
+    .code-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 14px; background: #1e293b; border-bottom: 1px solid #334155;
+    }
+    .code-lang {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      color: #93c5fd; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
     .diagram-pre {
       background: var(--code-bg); color: var(--code-fg);
-      padding: 16px 18px; border-radius: 10px; overflow-x: auto;
-      font-size: 12.5px; line-height: 1.5; margin: 16px 0;
+      padding: 15px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 13px; line-height: 1.58; margin: 0;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+    .code-block .diagram-pre { border-radius: 0; }
     .diagram-pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .tok-kw    { color: #c084fc; font-weight: 700; }
+    .tok-mod   { color: #34d399; font-weight: 700; }
+    .tok-num   { color: #fbbf24; }
+    .tok-sys   { color: #38bdf8; font-weight: 600; }
+    .tok-const { color: #f472b6; }
+    .tok-str   { color: #a3e635; }
+    .tok-op    { color: #67e8f9; }
+    .tok-cmt   { color: #94a3b8; font-style: italic; }
     .mermaid-card {
       background: #ffffff; border: 1px solid var(--border);
       border-radius: 12px; padding: 18px; margin: 20px 0; overflow-x: auto; text-align: center;
@@ -564,7 +587,7 @@
       <div class="sidebar-title">Chapters / 章別目次</div>
 <a class="toc-link" href="index.html">🏠 表紙・全体ロードマップ</a>
 <div class="sidebar-part">第 1 部：アーキテクチャ編（仕組み）</div>
-<a class="toc-link" href="ch00.html">第0章：そもそも CPU とは何か？ ── 5 大要素と命令実行の仕組み</a>
+<a class="toc-link" href="ch00.html">第0章：そもそも CPU とは何か？ ── 5 大要素・組み合わせ回路 vs 順序回路・命令実行の仕組み</a>
 <a class="toc-link" href="ch01.html">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</a>
 <a class="toc-link" href="ch02.html">第2章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</a>
 <a class="toc-link" href="ch03.html">第3章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ）</a>
@@ -580,6 +603,12 @@
 <a class="toc-link" href="appendix.html">📊 比較表・卒業ドリル(20問)・参考文献</a>
 <hr class="sidebar-sep">
 <a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>
+<hr class="sidebar-sep">
+<div class="sidebar-title">Series / 姉妹編（全4冊）</div>
+<a class="toc-link" href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/">← kentaroy47.github.io</a>
     </nav>
     <main class="content">
       <div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>第 6 章</span></div><h2 id="sec-1" class="chapter-h2">第6章：分岐予測と投機実行のハードウェア ── パイプラインを絶対に空にするな</h2>
@@ -604,57 +633,57 @@
 <div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「でも 2-bit カウンタって、その分岐命令 1 個のクセしか見てないよね？ 実際のプログラムって、『直前の <code>if (flag == 0)</code> が真だったから、次の <code>if (flag == 0 &amp;&amp; x &gt; 0)</code> も連動する』みたいに <strong>別の分岐同士の相関</strong> がめっちゃ多いじゃん！」</div></div>
 <div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「その通り！ そこで直近 <span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.03148em;">k</span></span></span></span></span> 回の分岐の成否（<code>Taken=1 / NotTaken=0</code>）を左へシフトして溜め込むシフトレジスタ <strong>GHR（Global History Register：グローバル分岐履歴レジスタ）</strong> を 1 本用意する。<br>そして <strong><code>index = PC[k+1:2] ^ GHR[k-1:0]</code></strong> と、分岐元アドレスと直近の履歴を <strong>XOR ゲート 1 段で混ぜた値</strong> で PHT を引くのが、シンプルかつ超優秀な <strong><code>gshare</code> 予測器</strong> だ！」</div></div>
 <p class="md-p">そのまま合成できる <code>gshare</code> ＋ 2-bit 飽和カウンタの Verilog 骨格を見てみよう。</p>
-<pre class="diagram-pre"><code class="lang-systemverilog">// gshare 分岐方向予測器（PC ^ GHR インデックス ＋ 2-bit 飽和カウンタ）
-module gshare_predictor #(
-    parameter int IDX_W = 10   // 1024 エントリ PHT（GHR 長も 10 bit）
+<div class="code-block"><div class="code-hdr"><span class="code-lang">SystemVerilog (合成可能 RTL)</span></div><pre class="diagram-pre"><code class="lang-systemverilog"><span class="tok-cmt">// gshare 分岐方向予測器（PC ^ GHR インデックス ＋ 2-bit 飽和カウンタ）</span>
+<span class="tok-kw">module</span> <span class="tok-mod">gshare_predictor</span> #(
+    <span class="tok-kw">parameter</span> <span class="tok-kw">int</span> <span class="tok-const">IDX_W</span> = <span class="tok-num">10</span>   <span class="tok-cmt">// 1024 エントリ PHT（GHR 長も 10 bit）</span>
 ) (
-    input  logic             clk, rst_n,
-    // 予測ポート（Fetch ステージ）
-    input  logic [31:0]      fetch_pc,
-    output logic             pred_taken,
-    output logic [IDX_W-1:0] pred_idx,   // 後で更新するためパイプラインへ運ぶ
-    // 更新ポート（分岐解決ステージ）
-    input  logic             upd_valid,
-    input  logic [IDX_W-1:0] upd_idx,
-    input  logic             upd_taken,
-    // ミス時 GHR 復元ポート
-    input  logic             mispred_recover,
-    input  logic [IDX_W-1:0] recover_ghr
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>             clk, rst_n,
+    <span class="tok-cmt">// 予測ポート（Fetch ステージ）</span>
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span> [<span class="tok-num">31</span><span class="tok-op">:</span><span class="tok-num">0</span>]      fetch_pc,
+    <span class="tok-kw">output</span> <span class="tok-kw">logic</span>             pred_taken,
+    <span class="tok-kw">output</span> <span class="tok-kw">logic</span> [<span class="tok-const">IDX_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>] pred_idx,   <span class="tok-cmt">// 後で更新するためパイプラインへ運ぶ</span>
+    <span class="tok-cmt">// 更新ポート（分岐解決ステージ）</span>
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>             upd_valid,
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span> [<span class="tok-const">IDX_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>] upd_idx,
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>             upd_taken,
+    <span class="tok-cmt">// ミス時 GHR 復元ポート</span>
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>             mispred_recover,
+    <span class="tok-kw">input</span>  <span class="tok-kw">logic</span> [<span class="tok-const">IDX_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>] recover_ghr
 );
-    logic [IDX_W-1:0] ghr;
-    logic [1:0]       pht [0:(1&lt;&lt;IDX_W)-1];  // 小規模 FF アレイ例（大容量 PHT は 1cy 同期 SRAM で構成）
+    <span class="tok-kw">logic</span> [<span class="tok-const">IDX_W</span>-<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>] ghr;
+    <span class="tok-kw">logic</span> [<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>]       pht [<span class="tok-num">0</span><span class="tok-op">:</span>(<span class="tok-num">1</span><span class="tok-op">&lt;</span><span class="tok-op">&lt;</span><span class="tok-const">IDX_W</span>)-<span class="tok-num">1</span>];  <span class="tok-cmt">// 小規模 FF アレイ例（大容量 PHT は 1cy 同期 SRAM で構成）</span>
 
-    // 1. 予測：PC の下位（4B 整列なので [IDX_W+1:2]）と GHR の XOR で即索引
-    assign pred_idx   = fetch_pc[IDX_W+1:2] ^ ghr;
-    assign pred_taken = pht[pred_idx][1];    // MSB=1 なら Taken と予測
+    <span class="tok-cmt">// 1. 予測：PC の下位（4B 整列なので [IDX_W+1:2]）と GHR の XOR で即索引</span>
+    <span class="tok-kw">assign</span> pred_idx   = fetch_pc[<span class="tok-const">IDX_W</span>+<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">2</span>] <span class="tok-op">^</span> ghr;
+    <span class="tok-kw">assign</span> pred_taken = pht[pred_idx][<span class="tok-num">1</span>];    <span class="tok-cmt">// MSB=1 なら Taken と予測</span>
 
-    // 2. 飽和カウンタ次状態ロジック（00..11 で飽和、ラップアラウンド禁止！）
-    logic [1:0] cur_cnt, next_cnt;
-    always_comb begin
+    <span class="tok-cmt">// 2. 飽和カウンタ次状態ロジック（00..11 で飽和、ラップアラウンド禁止！）</span>
+    <span class="tok-kw">logic</span> [<span class="tok-num">1</span><span class="tok-op">:</span><span class="tok-num">0</span>] cur_cnt, next_cnt;
+    <span class="tok-kw">always_comb</span> <span class="tok-kw">begin</span>
         cur_cnt = pht[upd_idx];
-        if (upd_taken)
-            next_cnt = (cur_cnt == 2&#x27;b11) ? 2&#x27;b11 : (cur_cnt + 2&#x27;b01);
-        else
-            next_cnt = (cur_cnt == 2&#x27;b00) ? 2&#x27;b00 : (cur_cnt - 2&#x27;b01);
-    end
+        <span class="tok-kw">if</span> (upd_taken)
+            next_cnt = (cur_cnt <span class="tok-op">==</span> <span class="tok-num">2&#x27;b11</span>) <span class="tok-op">?</span> <span class="tok-num">2&#x27;b11</span> <span class="tok-op">:</span> (cur_cnt + <span class="tok-num">2&#x27;b01</span>);
+        <span class="tok-kw">else</span>
+            next_cnt = (cur_cnt <span class="tok-op">==</span> <span class="tok-num">2&#x27;b00</span>) <span class="tok-op">?</span> <span class="tok-num">2&#x27;b00</span> <span class="tok-op">:</span> (cur_cnt - <span class="tok-num">2&#x27;b01</span>);
+    <span class="tok-kw">end</span>
 
-    // 3. PHT 更新 ＆ GHR 履歴シフト（実際は Fetch で投機シフトしミス時に復元）
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            ghr &lt;= &#x27;0;
-            for (int i = 0; i &lt; (1 &lt;&lt; IDX_W); i++) begin
-                pht[i] &lt;= 2&#x27;b01;             // 弱い不成立で初期化（4値シム時の X 伝搬を防止）
-            end
-        end else begin
-            if (upd_valid)
-                pht[upd_idx] &lt;= next_cnt;
-            if (mispred_recover)
-                ghr &lt;= recover_ghr;
-            else if (upd_valid)
-                ghr &lt;= {ghr[IDX_W-2:0], upd_taken};
-        end
-    end
-endmodule</code></pre>
+    <span class="tok-cmt">// 3. PHT 更新 ＆ GHR 履歴シフト（実際は Fetch で投機シフトしミス時に復元）</span>
+    <span class="tok-kw">always_ff</span> @(<span class="tok-kw">posedge</span> clk <span class="tok-kw">or</span> <span class="tok-kw">negedge</span> rst_n) <span class="tok-kw">begin</span>
+        <span class="tok-kw">if</span> (!rst_n) <span class="tok-kw">begin</span>
+            ghr <span class="tok-op">&lt;=</span> <span class="tok-num">&#x27;0</span>;
+            <span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i <span class="tok-op">&lt;</span> (<span class="tok-num">1</span> <span class="tok-op">&lt;</span><span class="tok-op">&lt;</span> <span class="tok-const">IDX_W</span>); i++) <span class="tok-kw">begin</span>
+                pht[i] <span class="tok-op">&lt;=</span> <span class="tok-num">2&#x27;b01</span>;             <span class="tok-cmt">// 弱い不成立で初期化（4値シム時の X 伝搬を防止）</span>
+            <span class="tok-kw">end</span>
+        <span class="tok-kw">end</span> <span class="tok-kw">else</span> <span class="tok-kw">begin</span>
+            <span class="tok-kw">if</span> (upd_valid)
+                pht[upd_idx] <span class="tok-op">&lt;=</span> next_cnt;
+            <span class="tok-kw">if</span> (mispred_recover)
+                ghr <span class="tok-op">&lt;=</span> recover_ghr;
+            <span class="tok-kw">else</span> <span class="tok-kw">if</span> (upd_valid)
+                ghr <span class="tok-op">&lt;=</span> {ghr[<span class="tok-const">IDX_W</span>-<span class="tok-num">2</span><span class="tok-op">:</span><span class="tok-num">0</span>], upd_taken};
+        <span class="tok-kw">end</span>
+    <span class="tok-kw">end</span>
+<span class="tok-kw">endmodule</span></code></pre></div>
 <h4 id="sub-5" class="chapter-h4">第 3 段階（現代 CPU の絶対王者）：TAGE（TAgged GEometric history length）予測器</h4>
 <div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「<code>gshare</code> めちゃくちゃ綺麗だお！ これの GHR を 100 ビットくらいに伸ばせば完璧じゃね？」</div></div>
 <div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「単純に 1 枚の <code>gshare</code> テーブルの GHR を伸ばすと破綻する。短い履歴で済む単純な分岐まで 100 ビット履歴のせいで何千もの別エントリに散らばり、学習が遅くなってテーブル同士の衝突（エイリアシング）で精度が逆に落ちるからだ。<br>このジレンマを鮮やかに解いた現代最強の予測器が、André Seznec が考案した <strong>TAGE（TAgged GEometric history length：タグ付き幾何級数履歴長予測器）</strong> である（<strong>図 6-1(b)</strong>）。」</div></div>
@@ -669,9 +698,9 @@ endmodule</code></pre>
 <div class="dialogue dialogue-haruhi"><div class="dlg-avatar"><span class="dlg-kaomoji">ﾘ*´∀｀)</span><span class="dlg-name">涼宮ハルヒ</span></div><div class="dlg-bubble">「ふーん、完璧じゃない！ ……って言いたいところなんだけど、2018 年に世界中の CPU を震撼させたセキュリティ脆弱性 <strong>『Spectre（スペクター）』</strong> って、まさにこの投機実行の穴を突いたんでしょ？ ROB も RAT チェックポイントも完璧に元通りにしてるのに、なんで秘密のデータが盗まれるのよ！？」</div></div>
 <div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「<strong>ここがこの章最大のクライマックスだ。</strong> ソフトウェアから見れば完璧だったロールバックに、ハードウェア屋しか気づかなかった <strong>たった 1 つの『消されない痕跡』</strong> があったんだ。（<strong>図 6-1(c)</strong>）」</div></div>
 <p class="md-p">攻撃コードの核心はたった 2 行の C 言語だ：</p>
-<pre class="diagram-pre"><code class="lang-c">if (x &lt; array1_size) {                   // ① 境界チェック分岐
-    y = probe_array[array1[x] * 4096];   // ② 秘密バイトをインデックスにして配列参照
-}</code></pre>
+<div class="code-block"><div class="code-hdr"><span class="code-lang">C</span></div><pre class="diagram-pre"><code class="lang-c"><span class="tok-kw">if</span> (x &lt; array1_size) {                   <span class="tok-cmt">// ① 境界チェック分岐</span>
+    y = probe_array[array1[x] * <span class="tok-num">4096</span>];   <span class="tok-cmt">// ② 秘密バイトをインデックスにして配列参照</span>
+}</code></pre></div>
 <p class="md-p">ハードウェア内部で何が起きるか、1 サイクルずつ追ってみよう：</p>
 <ol class="md-list"><li><strong>分岐予測器の洗脳（訓練）</strong>：攻撃者が事前に正常な <code>x</code>（<code>x &lt; array1_size</code>）を何回も渡して、TAGE 分岐予測器に「この <code>if</code> 文は毎回必ず真（Taken）だ！」と強く学習させる。</li><li><strong>わざと判定を遅らせる</strong>：<code>array1_size</code> をキャッシュから追い出しておき、境界チェックの判定に DRAM 待ち（約 <code>250 サイクル</code>）かかるように仕向ける。</li><li><strong>範囲外の悪意ある <code>x</code> を投入 → 投機実行が暴走！</strong>：攻撃者が OS カーネルの秘密鍵アドレスを指す巨大な <code>x</code> を渡す。すると CPU は <code>array1_size</code> が戻るまでの 250 サイクルの間、TAGE の予測を信じて <code>if</code> の中身へ突入し、<ul><li>まず <strong><code>secret = array1[x]</code></strong>（本来絶対に読んではいけない秘密の 1 バイト、例：<code>0x41 = 65</code>）を投機ロード！</li><li>続けてその値をアドレスにして <strong><code>probe_array[65 * 4096]</code></strong> を投機ロード！ → <strong>L1D キャッシュの 65 番ページのラインが物理的に読み込まれて埋まる！</strong></li></ul></li><li><strong>完璧なロールバック……のはずだった</strong>：250 サイクル後、<code>array1_size</code> が届き「<code>x &lt; array1_size</code> は偽だった！」と判明。<strong>RAT チェックポイントと ROB が起動し、レジスタ <code>y</code> も投機命令も 1 ビット残らず完全に巻き戻して消去する！</strong></li><li><strong>消されなかった物理的痕跡（キャッシュタイミング測定）</strong>：ROB はアーキテクチャ状態（レジスタ）を完璧に戻したが、<strong>投機ロードが L1D キャッシュへ引っ張り込んだキャッシュラインまでは消去しない！</strong> あとは攻撃者が <code>probe_array[0 * 4096]</code> 〜 <code>probe_array[255 * 4096]</code> を順番に読んでアクセス時間を測るだけ。他の 255 個は全部キャッシュミス（<code>250 サイクル</code>）なのに、<strong><code>k = 65</code> 番目だけ L1D ヒット（<code>4 サイクル</code>）で爆速に返ってくる！</strong> → これで秘密の 1 バイトが <code>0x41 (&#x27;A&#x27;)</code> だと 100% 抜き取られてしまうんだ！</li></ol>
 <div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（ ﾟдﾟ）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うわああああああ！！ 鳥肌どころか背筋が凍ったお！！<br>レジスタの中身は 1 ビットも外に出てないのに、<strong>『L1 キャッシュのどの棚が温まっているか』というハードウェア内部の物理的な副作用（サイドチャネル）</strong> を通じて、投機実行の幽霊（Spectre）が秘密を現実世界へ運んでくるのかお……！！」</div></div>

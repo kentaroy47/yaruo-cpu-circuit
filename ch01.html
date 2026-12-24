@@ -340,12 +340,35 @@
     [data-theme="dark"] .callout-tip { background: #042f2e; border-left-color: #2dd4bf; }
     [data-theme="dark"] .callout-tip .callout-badge { color: #5eead4; }
 
+    .code-block {
+      margin: 16px 0; border-radius: 10px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid #1e293b;
+      box-shadow: 0 3px 14px rgba(2, 6, 23, 0.16);
+    }
+    .code-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 14px; background: #1e293b; border-bottom: 1px solid #334155;
+    }
+    .code-lang {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      color: #93c5fd; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
     .diagram-pre {
       background: var(--code-bg); color: var(--code-fg);
-      padding: 16px 18px; border-radius: 10px; overflow-x: auto;
-      font-size: 12.5px; line-height: 1.5; margin: 16px 0;
+      padding: 15px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 13px; line-height: 1.58; margin: 0;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+    .code-block .diagram-pre { border-radius: 0; }
     .diagram-pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .tok-kw    { color: #c084fc; font-weight: 700; }
+    .tok-mod   { color: #34d399; font-weight: 700; }
+    .tok-num   { color: #fbbf24; }
+    .tok-sys   { color: #38bdf8; font-weight: 600; }
+    .tok-const { color: #f472b6; }
+    .tok-str   { color: #a3e635; }
+    .tok-op    { color: #67e8f9; }
+    .tok-cmt   { color: #94a3b8; font-style: italic; }
     .mermaid-card {
       background: #ffffff; border: 1px solid var(--border);
       border-radius: 12px; padding: 18px; margin: 20px 0; overflow-x: auto; text-align: center;
@@ -564,7 +587,7 @@
       <div class="sidebar-title">Chapters / 章別目次</div>
 <a class="toc-link" href="index.html">🏠 表紙・全体ロードマップ</a>
 <div class="sidebar-part">第 1 部：アーキテクチャ編（仕組み）</div>
-<a class="toc-link" href="ch00.html">第0章：そもそも CPU とは何か？ ── 5 大要素と命令実行の仕組み</a>
+<a class="toc-link" href="ch00.html">第0章：そもそも CPU とは何か？ ── 5 大要素・組み合わせ回路 vs 順序回路・命令実行の仕組み</a>
 <a class="toc-link active" href="ch01.html">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</a>
 <a class="toc-link" href="ch02.html">第2章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</a>
 <a class="toc-link" href="ch03.html">第3章：正確な例外（Precise Exceptions）とバス接続（AXI4 / スキッドバッファ）</a>
@@ -580,11 +603,17 @@
 <a class="toc-link" href="appendix.html">📊 比較表・卒業ドリル(20問)・参考文献</a>
 <hr class="sidebar-sep">
 <a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>
+<hr class="sidebar-sep">
+<div class="sidebar-title">Series / 姉妹編（全4冊）</div>
+<a class="toc-link" href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】↗</a>
+<a class="toc-link" href="https://kentaroy47.github.io/">← kentaroy47.github.io</a>
     </nav>
     <main class="content">
       <div class="breadcrumb"><a href="index.html">表紙・目次</a> <span>/</span> <span>第 1 章</span></div><h2 id="sec-1" class="chapter-h2">第1章：RISC-V（RV32I）命令セットと単一サイクル CPU の全体データパス</h2>
 <p class="chapter-tagline">── 固定長 32-bit 命令がデコーダを救う理由、全体データパスと最小 Verilog 骨格、<code>lw</code> の臨界経路 ──</p>
-<nav class="chapter-toc" aria-label="この章の目次"><div class="chapter-toc-title">📑 この章の目次（クリックで各節へジャンプ）</div><ul class="chapter-toc-list"><li class="chapter-toc-item"><a href="#sub-1">• 1.1 命令セット（ISA）は回路屋への設計書 ── なぜ RISC-V は固定長なのか</a></li><li class="chapter-toc-item"><a href="#sub-2">• 1.2 単一サイクル CPU の全体データパスと最小 Verilog 骨格</a></li><li class="chapter-toc-item"><a href="#sub-3">• 1.3 単一サイクルの致命的弱点：<code>lw</code> 命令という最長臨界経路</a></li></ul><div class="chapter-toc-extras"><a class="chapter-toc-chip" href="#history-1">📜 歴史小話：世界初のワンチップ CPU「Intel 4004（1971）」から、RV32I のビット固定美学まで</a></div></nav>
+<nav class="chapter-toc" aria-label="この章の目次"><div class="chapter-toc-title">📑 この章の目次（クリックで各節へジャンプ）</div><ul class="chapter-toc-list"><li class="chapter-toc-item"><a href="#sub-1">• 1.1 命令セット（ISA）は回路屋への設計書 ── なぜ RISC-V は固定長なのか</a></li><li class="chapter-toc-item"><a href="#sub-2">• 1.2【Harris &amp; Harris 流】部品を 1 つずつ足して単一サイクル CPU を組み上げる（4 ステップ）</a></li><li class="chapter-toc-item lvl-4"><a href="#sub-3">↳ Step 1：<code>lw</code>（ロード命令）だけを動かす最小骨格 ── MUX はゼロ個！</a></li><li class="chapter-toc-item lvl-4"><a href="#sub-4">↳ Step 2：<code>sw</code>（ストア命令）を足す ── 配線たった 1 本を追加！</a></li><li class="chapter-toc-item lvl-4"><a href="#sub-5">↳ Step 3：<code>add / sub / and / or</code>（R 形式演算）を足す ── ここで MUX が 2 個誕生する！</a></li><li class="chapter-toc-item lvl-4"><a href="#sub-6">↳ Step 4：<code>beq</code>（条件分岐）を足して単一サイクル CPU 完成！</a></li><li class="chapter-toc-item"><a href="#sub-7">• 1.3 単一サイクルの致命的弱点：<code>lw</code> 命令という最長臨界経路</a></li></ul><div class="chapter-toc-extras"><a class="chapter-toc-chip" href="#history-1">📜 歴史小話：世界初のワンチップ CPU「Intel 4004（1971）」から、RV32I のビット固定美学まで</a></div></nav>
 <h3 id="sub-1" class="chapter-h3">1.1 命令セット（ISA）は回路屋への設計書 ── なぜ RISC-V は固定長なのか</h3>
 <div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「さあ、いよいよ CPU 本体だお！ 今回は <strong>RISC-V（リスク・ファイブ）</strong> を使うんだおな？ 最近よく聞くけど、Intel の x86 と何が違って、なんで教科書でも現場でも RISC-V なんだお？」</div></div>
 <div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「まず <strong>ISA（Instruction Set Architecture：命令セットアーキテクチャ）</strong> とは、ソフトウェアとハードウェアの『契約書』だ。どの 0/1 ビット列を入れたら CPU がどの演算をするかを決める。<br>今回ベースにする <strong>RV32I（RISC-V 32-bit Base Integer ISA）</strong> は、32-bit 幅の汎用レジスタ 32 本（<code>x0</code>〜<code>x31</code>、ただし <code>x0</code> は常に定数 <code>0</code> にハードワイヤード）と、基本整数命令たった約 40 個だけで動く極めて綺麗な契約書だ。」</div></div>
@@ -596,52 +625,67 @@
 <ol class="md-list"><li><strong>デコードとレジスタ読出しの完全並列化</strong>：<code>rs1</code> と <code>rs2</code> のビット位置が常に固定だから、命令デコーダが <code>opcode</code> を解読し終わるのを待たずに、<strong>命令が届いた瞬間に <code>inst[19:15]</code> と <code>inst[24:20]</code> をレジスタファイルのアドレス線へ直結して並列読出しを開始できる</strong>！ もし I 形式で使わない <code>rs2</code> を読んでも、後段の MUX で捨てるだけだから一切損がない。</li><li><strong>即値（Immediate）生成 MUX の極小化</strong>：よく見ろ、<strong>符号ビット（最上位ビット）は全形式で必ず <code>inst[31]</code> に固定</strong> されている。さらに（U 形式を除く）<code>imm[10:5]</code> は常に <code>inst[30:25]</code> に揃えてある。だから即値を 32-bit に符号拡張する回路の MUX 入力数と配線ファンアウトが極限まで小さくなるんだ。</li></ol>
 <div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「対照的なのが x86 命令セット。命令長が <strong>1 バイト〜15 バイトの可変長</strong> のため、先頭から順に長さを解読してみないと『次の命令が何バイト目から始まるか』すら確定しない。現代の高性能 x86 CPU が 1 サイクルに 4〜8 命令を同時デコードするには、全バイト位置から仮デコードして後から境界を選ぶ巨大な <strong>命令長デコーダ（ILD）</strong> と、解読済み命令を蓄える <strong>μop（マイクロオペレーション）キャッシュ</strong> に多大な面積と電力を割く必要がある。」</div></div>
 <div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（；＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「命令のビット配置ひとつで、その下にぶら下がるチップの配線量と電力までガラッと変わるんだおな……！」</div></div>
-<h3 id="sub-2" class="chapter-h3">1.2 単一サイクル CPU の全体データパスと最小 Verilog 骨格</h3>
-<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「じゃあ実際に RV32I を動かす最小構成、<strong>単一サイクル CPU（Single-Cycle CPU）</strong> の全体像を見ていこう。1 回のクロック立ち上がりから次の立ち上がりまでの <strong>1 サイクルの中だけで</strong>、命令の読み出しから結果の書き戻しまでを全部一気通貫で終わらせる構造だ。」</div></div>
-<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「RV32I は <strong>ロード／ストア型（Load-Store Architecture）</strong>。メモリへ読み書きできるのは <code>lw</code>（ロード）と <code>sw</code>（ストア）命令だけで、加減算や論理演算はすべてレジスタ同士だけで完結する。だからデータの流れが左から右への綺麗な一本道になる（図 1-1）。」</div></div>
-<ol class="md-list"><li><strong>PC（Program Counter：プログラムカウンタ）</strong>：次に実行する命令のアドレスを持つ 32-bit DFF。通常は <code>PC + 4</code>（1 命令＝4 バイト）、分岐成立なら <code>PC + imm</code> を次サイクルに取り込む。</li><li><strong>命令メモリ（IMEM）</strong>：<code>PC</code> を入れて 32-bit の命令 <code>inst</code> を読み出す。</li><li><strong>制御デコーダ ＆ レジスタファイル（RF）</strong>：<code>opcode/funct3/funct7</code> から各種 MUX の選択信号を作りつつ、並列に <code>rf[rs1]</code> と <code>rf[rs2]</code> を読み出し、即値生成器（ImmGen）で 32-bit 符号拡張された <code>imm</code> を作る。</li><li><strong>演算器（ALU：Arithmetic Logic Unit）</strong>：<code>rs1</code> と（<code>rs2</code> または <code>imm</code>）を計算する。<code>add/sub</code> なら演算結果、<code>lw/sw</code> ならメモリアドレス <code>rs1 + imm</code>、<code>beq</code> なら一致判定 <code>zero</code> を出す。</li><li><strong>データメモリ（DMEM）＆ ライトバック（WB）</strong>：<code>lw/sw</code> なら計算したアドレスで DMEM を読み書きし、最後の WB MUX で「ALU 結果」か「DMEM 読出し値」を選んで <code>rf[rd]</code> へ次のクロックエッジで書き戻す。</li></ol>
-<figure class="fig-card"><div class="fig-img-wrap" data-zoom-src="images/cpu_ch1_rv32i_datapath.png"><img src="images/cpu_ch1_rv32i_datapath.png" alt="Chapter 1: RV32I Fixed-Field Format and Single-Cycle CPU Datapath" loading="lazy"><span class="zoom-hint">クリックで拡大</span></div><figcaption>図 1-1【RV32I 命令フォーマットと単一サイクル CPU データパス】：(上) <code>rs1</code>/<code>rs2</code>/<code>rd</code> と符号ビット <code>inst[31]</code> の位置が全形式で揃う RV32I 固定長 32-bit フォーマット、(下) PC → 命令メモリ → 並列デコード＆レジスタファイル → ALU → データメモリ → ライトバック MUX までの単一サイクル全体回路と、<code>lw</code> 命令が辿る最長臨界経路（赤破線）。</figcaption></figure>
-<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「図 1-1 を見ると、CPU って意外と『レジスタとメモリと ALU を MUX で繋いだだけ』なんだおな！ 実際の Verilog だとどのくらいのコード量になるんだお？」</div></div>
-<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「中核のデータパス骨格（PC 更新・即値拡張・ALU・次 PC 選択）を、実際のハードウェア記述言語（SystemVerilog）で書くとたった 30 行ちょっとだ。今は細かい文法の暗記は不要（書き方の作法は第 8 章でじっくり解説するぞ）──コードの 1 行 1 行が図 1-1 のどの部品に対応するか眺めてみろ。」</div></div>
-<pre class="diagram-pre"><code class="lang-systemverilog">// RV32I 単一サイクル CPU の中核骨格（ImmGen / ALU / Next-PC）
-module rv32i_core_skel (
-  input  logic        clk, rst_n,
-  input  logic [31:0] inst, rd1, rd2, dmem_rdata,
-  input  logic [2:0]  alu_op,
-  input  logic        alu_src_imm, branch_beq, mem_to_reg,
-  output logic [31:0] pc, alu_y, wb_data
+<h3 id="sub-2" class="chapter-h3">1.2【Harris &amp; Harris 流】部品を 1 つずつ足して単一サイクル CPU を組み上げる（4 ステップ）</h3>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（；＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「RV32I の命令フォーマットがめちゃくちゃ綺麗なのは分かったお！ でもさ、いきなり完成した CPU の回路図をドーンと見せられても、なんでそこに台形（MUX）が何個もあるのか混乱しそうだお……。」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「その通り！ だからここも <strong>Harris &amp; Harris 第 7 章の王道</strong> どおり、いきなり完成図は出さない。最初は <strong><code>lw</code>（メモリから 1 個読む命令）しか動かない超シンプルな骨組み</strong> から始めて、命令を 1 種類足すたびに <strong>『あ、この配線と MUX が 1 個足りないな』と部品を少しずつ増築していく 4 ステップ</strong> で組み上げよう（<strong>図 1-1</strong>）！」</div></div>
+<h4 id="sub-3" class="chapter-h4">Step 1：<code>lw</code>（ロード命令）だけを動かす最小骨格 ── MUX はゼロ個！</h4>
+<div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「まず <code>lw x3, 8(x1)</code>（アドレス <code>x1 + 8</code> 番地のデータメモリを読んで <code>x3</code> に入れる）だけを動かす。必要な部品は左から右への一本道だけ。」</div></div>
+<ol class="md-list"><li><strong><code>PC</code>（順序回路 <code>△</code>）</strong> の番地を <strong>命令メモリ（IMEM）</strong> に入れ、命令を取り出す。並行して <code>PC + 4</code> の加算器で次の命令番地を作り、<code>PC</code> へ戻す。</li><li>命令の <code>rs1</code> 番（<code>x1</code>）で <strong>レジスタファイル（RF）</strong> を読み（<code>RD1</code>）、同時に命令の即値 12-bit（<code>8</code>）を <strong>即値生成（ImmGen）</strong> で 32-bit 符号拡張する。</li><li><strong>ALU</strong> で <code>RD1 + imm</code> を足してメモリアドレスを作り、<strong>データメモリ（DMEM）</strong> から値を読み出して <strong>RF の書込み口（<code>WD3</code>）</strong> へ戻す！</li></ol>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「おおっ！ たったこれだけなら <strong>台形（MUX）が 1 個も無い</strong> し、左から右へ 1 本の川みたいに流れてて超わかりやすいお！」</div></div>
+<h4 id="sub-4" class="chapter-h4">Step 2：<code>sw</code>（ストア命令）を足す ── 配線たった 1 本を追加！</h4>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「次は <code>sw x2, 8(x1)</code>（<code>x2</code> の値をメモリ番地 <code>x1 + 8</code> へ書き込む）を動くようにしよう。アドレス計算 <code>x1 + 8</code> までは Step 1 の <code>lw</code> と <strong>100% 同じ回路</strong> が使い回せる！ 足すものはこれだけだ：」</div></div>
+<ul class="md-list"><li>レジスタファイルの 2 本目の読出し口 <strong><code>RD2</code>（<code>rs2</code> の値）</strong> から、データメモリの書込みデータ端子 <strong><code>WData</code></strong> へ配線を <strong>1 本だけ引っ張る</strong>！（あとは即値生成が S 形式に対応し、制御装置が <code>MemWrite = 1</code>・<code>RegWrite = 0</code> を出せば完成！）</li></ul>
+<h4 id="sub-5" class="chapter-h4">Step 3：<code>add / sub / and / or</code>（R 形式演算）を足す ── ここで MUX が 2 個誕生する！</h4>
+<div class="dialogue dialogue-haruhi"><div class="dlg-avatar"><span class="dlg-kaomoji">ﾘ*´∀｀)</span><span class="dlg-name">涼宮ハルヒ</span></div><div class="dlg-bubble">「じゃあ次はいよいよ普通の足し算・引き算 <code>add x3, x1, x2</code> ね！ Step 2 までの回路とどこがぶつかるの？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「よく見ろ、<strong>2 箇所だけ行き先が 2 通りに分かれる</strong> だろう？ だから <strong>台形（2:1 MUX）を 2 個</strong> 差し込む！」</div></div>
+<ol class="md-list"><li><strong><code>ALUSrc</code> MUX（ALU の 2 本目の入力）</strong>：<code>lw / sw</code> なら <strong>即値 <code>imm</code></strong>、<code>add / sub</code> なら <strong>レジスタ <code>RD2</code></strong> を ALU へ入れるために 2:1 MUX を追加！</li><li><strong><code>WB MUX</code>（RF への書き戻し元）</strong>：<code>lw</code> なら <strong>データメモリの読出し値</strong>、<code>add / sub</code> なら <strong>DMEM を素通りさせた ALU の計算結果</strong> を選んで <code>WD3</code> へ戻すために 2:1 MUX を追加！</li></ol>
+<h4 id="sub-6" class="chapter-h4">Step 4：<code>beq</code>（条件分岐）を足して単一サイクル CPU 完成！</h4>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「最後の仕上げが <code>beq x1, x2, L1</code>（<code>x1 == x2</code> なら <code>PC + imm_b</code> へ飛ぶ）だ。足すのは 3 点セットだけ！」</div></div>
+<ol class="md-list"><li>ALU で <code>RD1 - RD2</code> を引き算し、答えがゼロかどうかを示す 1-bit 信号 <strong><code>Zero</code></strong> を出す。</li><li>現在の <code>PC</code> に分岐オフセットを足す専用加算器 <strong><code>PC + imm_b</code></strong> を 1 個置く。</li><li><strong><code>PCSrc</code> MUX（PC 入口の台形）</strong>：<code>Branch &amp;&amp; Zero</code> が <code>1</code> なら <strong><code>PC + imm_b</code></strong>、<code>0</code> ならいつもの <strong><code>PC + 4</code></strong> を選んで次の <code>PC</code> に戻す！</li></ol>
+<figure class="fig-card"><div class="fig-img-wrap" data-zoom-src="images/cpu_ch1_step_by_step.png"><img src="images/cpu_ch1_step_by_step.png" alt="Chapter 1: 4-Step Incremental Construction of the RV32I Single-Cycle CPU" loading="lazy"><span class="zoom-hint">クリックで拡大</span></div><figcaption>図 1-1【Harris &amp; Harris 流・4 段階ビルドアップ】：いきなり完成図を出さず、(Step 1) <code>lw</code> だけの MUX ゼロ骨格 → (Step 2) <code>sw</code> 用の <code>RD2 → DMEM</code> 配線追加 → (Step 3) <code>add/sub</code> 用の <code>ALUSrc</code>＆<code>WB</code> の 2 個の MUX 誕生 → (Step 4) <code>beq</code> 用の <code>Zero</code>・<code>PC+imm</code>・<code>PCSrc</code> MUX 追加、と赤太線の新設部品を 1 つずつ積み上げていくと完成図のすべての線の意味が見える。</figcaption></figure>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（ ﾟдﾟ）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うおおおおおおお！！ こうやって 1 ステップずつ赤太線で増築していくと、<strong>なんでそこに台形（MUX）があるのか 100% 理由が分かる</strong> お！！ じゃあこれら 4 ステップを合体させた完成版全体図（<strong>図 1-2</strong>）を見てみるお！」</div></div>
+<figure class="fig-card"><div class="fig-img-wrap" data-zoom-src="images/cpu_ch1_rv32i_datapath.png"><img src="images/cpu_ch1_rv32i_datapath.png" alt="Chapter 1: RV32I Fixed-Field Format and Single-Cycle CPU Datapath" loading="lazy"><span class="zoom-hint">クリックで拡大</span></div><figcaption>図 1-2【RV32I 命令フォーマットと単一サイクル CPU 完成データパス】：(a) <code>rs1</code>/<code>rs2</code>/<code>rd</code> と符号ビット <code>inst[31]</code> の位置が全 6 形式で揃う RV32I 固定長 32-bit フォーマット、(b) 図 1-1 の 4 ステップを合体させた単一サイクル全体回路（<code>△</code> 付き <code>PC</code>・<code>RF</code> が順序回路、台形 <code>MUX</code>・V 字 <code>ALU</code> が組み合わせ回路）と、<code>lw</code> 命令が辿る最長臨界経路（赤破線）。</figcaption></figure>
+<div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「さっきまで難しそうに見えた図 1-2 が、今はぜんぶ『Step 1〜4 で自分で足した部品ばっかりじゃん！』って読めるお！！ これを実際のハードウェア記述（SystemVerilog）で書くとどのくらいの量なんだお？」</div></div>
+<div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「中核のデータパス骨格（PC 更新・即値拡張・ALU・次 PC 選択）を SystemVerilog で書くとたった 30 行ちょっとだ。今は細かい文法の暗記は不要（書き方の作法は第 8 章でじっくり解説するぞ）──コードの 1 行 1 行が図 1-2 のどの部品に対応するか眺めてみろ。」</div></div>
+<div class="code-block"><div class="code-hdr"><span class="code-lang">SystemVerilog (合成可能 RTL)</span></div><pre class="diagram-pre"><code class="lang-systemverilog"><span class="tok-cmt">// RV32I 単一サイクル CPU の中核骨格（ImmGen / ALU / Next-PC）</span>
+<span class="tok-kw">module</span> <span class="tok-mod">rv32i_core_skel</span> (
+  <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>        clk, rst_n,
+  <span class="tok-kw">input</span>  <span class="tok-kw">logic</span> [<span class="tok-num">31</span><span class="tok-op">:</span><span class="tok-num">0</span>] inst, rd1, rd2, dmem_rdata,
+  <span class="tok-kw">input</span>  <span class="tok-kw">logic</span> [<span class="tok-num">2</span><span class="tok-op">:</span><span class="tok-num">0</span>]  alu_op,
+  <span class="tok-kw">input</span>  <span class="tok-kw">logic</span>        alu_src_imm, branch_beq, mem_to_reg,
+  <span class="tok-kw">output</span> <span class="tok-kw">logic</span> [<span class="tok-num">31</span><span class="tok-op">:</span><span class="tok-num">0</span>] pc, alu_y, wb_data
 );
-  logic [31:0] imm_i, imm_b, alu_b, pc_next;
-  logic        take_branch;
+  <span class="tok-kw">logic</span> [<span class="tok-num">31</span><span class="tok-op">:</span><span class="tok-num">0</span>] imm_i, imm_b, alu_b, pc_next;
+  <span class="tok-kw">logic</span>        take_branch;
 
-  // ① 符号拡張（inst[31] を 20 回複製するだけ＝単なる配線分岐、ゲート 0 段！）
-  assign imm_i = {{20{inst[31]}}, inst[31:20]};
-  assign imm_b = {{19{inst[31]}}, inst[31], inst[7], inst[30:25], inst[11:8], 1&#x27;b0};
+  <span class="tok-cmt">// ① 符号拡張（inst[31] を 20 回複製するだけ＝単なる配線分岐、ゲート 0 段！）</span>
+  <span class="tok-kw">assign</span> imm_i = {{<span class="tok-num">20</span>{inst[<span class="tok-num">31</span>]}}, inst[<span class="tok-num">31</span><span class="tok-op">:</span><span class="tok-num">20</span>]};
+  <span class="tok-kw">assign</span> imm_b = {{<span class="tok-num">19</span>{inst[<span class="tok-num">31</span>]}}, inst[<span class="tok-num">31</span>], inst[<span class="tok-num">7</span>], inst[<span class="tok-num">30</span><span class="tok-op">:</span><span class="tok-num">25</span>], inst[<span class="tok-num">11</span><span class="tok-op">:</span><span class="tok-num">8</span>], <span class="tok-num">1&#x27;b0</span>};
 
-  // ② ALU 入力 MUX と演算本体（32-bit 2:1 MUX + 加減算器/論理ゲート）
-  assign alu_b = alu_src_imm ? imm_i : rd2;
-  always_comb begin
-    unique case (alu_op)
-      3&#x27;b000:  alu_y = rd1 + alu_b;               // ADD / ADDI / LW（SW は別途 S 形式 imm_s を使用）
-      3&#x27;b001:  alu_y = rd1 - alu_b;               // SUB / BEQ 比較
-      3&#x27;b010:  alu_y = rd1 &amp; alu_b;               // AND
-      3&#x27;b011:  alu_y = rd1 | alu_b;               // OR
-      default: alu_y = 32&#x27;d0;
-    endcase
-  end
+  <span class="tok-cmt">// ② ALU 入力 MUX と演算本体（32-bit 2:1 MUX + 加減算器/論理ゲート）</span>
+  <span class="tok-kw">assign</span> alu_b = alu_src_imm <span class="tok-op">?</span> imm_i <span class="tok-op">:</span> rd2;
+  <span class="tok-kw">always_comb</span> <span class="tok-kw">begin</span>
+    <span class="tok-kw">unique</span> <span class="tok-kw">case</span> (alu_op)
+      <span class="tok-num">3&#x27;b000</span><span class="tok-op">:</span>  alu_y = rd1 + alu_b;               <span class="tok-cmt">// ADD / ADDI / LW（SW は別途 S 形式 imm_s を使用）</span>
+      <span class="tok-num">3&#x27;b001</span><span class="tok-op">:</span>  alu_y = rd1 - alu_b;               <span class="tok-cmt">// SUB / BEQ 比較</span>
+      <span class="tok-num">3&#x27;b010</span><span class="tok-op">:</span>  alu_y = rd1 <span class="tok-op">&amp;</span> alu_b;               <span class="tok-cmt">// AND</span>
+      <span class="tok-num">3&#x27;b011</span><span class="tok-op">:</span>  alu_y = rd1 <span class="tok-op">|</span> alu_b;               <span class="tok-cmt">// OR</span>
+      <span class="tok-kw">default</span><span class="tok-op">:</span> alu_y = <span class="tok-num">32&#x27;d0</span>;
+    <span class="tok-kw">endcase</span>
+  <span class="tok-kw">end</span>
 
-  // ③ ライトバック MUX と分岐判定＋次 PC 選択（PC+4 vs PC+imm_b）
-  assign wb_data     = mem_to_reg ? dmem_rdata : alu_y;
-  assign take_branch = branch_beq &amp;&amp; (alu_y == 32&#x27;d0);
-  assign pc_next     = take_branch ? (pc + imm_b) : (pc + 32&#x27;d4);
+  <span class="tok-cmt">// ③ ライトバック MUX と分岐判定＋次 PC 選択（PC+4 vs PC+imm_b）</span>
+  <span class="tok-kw">assign</span> wb_data     = mem_to_reg <span class="tok-op">?</span> dmem_rdata <span class="tok-op">:</span> alu_y;
+  <span class="tok-kw">assign</span> take_branch = branch_beq <span class="tok-op">&amp;&amp;</span> (alu_y <span class="tok-op">==</span> <span class="tok-num">32&#x27;d0</span>);
+  <span class="tok-kw">assign</span> pc_next     = take_branch <span class="tok-op">?</span> (pc + imm_b) <span class="tok-op">:</span> (pc + <span class="tok-num">32&#x27;d4</span>);
 
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) pc &lt;= 32&#x27;h0000_0000;
-    else        pc &lt;= pc_next;
-  end
-endmodule</code></pre>
+  <span class="tok-kw">always_ff</span> @(<span class="tok-kw">posedge</span> clk <span class="tok-kw">or</span> <span class="tok-kw">negedge</span> rst_n) <span class="tok-kw">begin</span>
+    <span class="tok-kw">if</span> (!rst_n) pc <span class="tok-op">&lt;=</span> <span class="tok-num">32&#x27;h0000_0000</span>;
+    <span class="tok-kw">else</span>        pc <span class="tok-op">&lt;=</span> pc_next;
+  <span class="tok-kw">end</span>
+<span class="tok-kw">endmodule</span></code></pre></div>
 <div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「うおお、符号拡張 <code>{{20{inst[31]}}, ...}</code> って論理ゲートじゃなくて <strong>ただの銅線の枝分かれ</strong> なんだおな！ これで本当にプログラムが動くのかお！」</div></div>
-<h3 id="sub-3" class="chapter-h3">1.3 単一サイクルの致命的弱点：<code>lw</code> 命令という最長臨界経路</h3>
+<h3 id="sub-7" class="chapter-h3">1.3 単一サイクルの致命的弱点：<code>lw</code> 命令という最長臨界経路</h3>
 <div class="dialogue dialogue-dekiruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　･∀･）</span><span class="dlg-name">できる夫</span></div><div class="dlg-bubble">「ちょっと待って、単一サイクル CPU って 1 クロックごとに必ず 1 命令終わるんでしょ？ つまり <strong>CPI（Cycles Per Instruction：1 命令あたりの平均クロック数）= 1.0</strong>！ これ、完成形で最強なんじゃないの？」</div></div>
 <div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「CPU の実行時間は <strong><code>命令数 × CPI × T_clk</code></strong> の掛け算だぞ、できる夫。CPI が 1.0 でも、<strong><span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>clk</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{clk}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">clk</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>（1 クロック周期）が絶望的に長ければ全部台無し</strong> だ。各命令が 1 サイクル内に通る遅延を並べてみろ、長門。」</div></div>
 <div class="dialogue dialogue-nagato"><div class="dlg-avatar"><span class="dlg-kaomoji">川 ﾟ -ﾟ)</span><span class="dlg-name">長門有希</span></div><div class="dlg-bubble">「典型的なブロック遅延（IMEM <code>200 ps</code>・RF 読出し <code>150 ps</code>・ALU <code>200 ps</code>・DMEM <code>200 ps</code>・WB MUX＋FF セットアップ <code>100 ps</code>）で全命令の所要時間を比較する。」</div></div>
@@ -650,8 +694,8 @@ endmodule</code></pre>
 <div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「そうだ。クロック周期は <strong>1 サイクルの中で一番時間のかかる最遅の道（臨界経路：Critical Path）</strong> に合わせて決めなければならない（詳しいタイミング制約の物理は第 8 章で解剖するぞ）。だからプログラムの 8 割が軽い <code>add</code> や <code>beq</code> でも、クロック周期は強制的に <code>lw</code> の <code>850 ps</code>（<span class="math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>max</mi><mo>⁡</mo></msub><mo>≈</mo><mn>1.18</mn><mtext> </mtext><mtext>GHz</mtext></mrow><annotation encoding="application/x-tex">f_{\max} \approx 1.18\,\text{GHz}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10764em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">1.18</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">GHz</span></span></span></span></span></span>）に縛り付けられてしまうんだ。<br>おまけに単一サイクルでは、IMEM と DMEM を 1 サイクル中に別々のアドレスで同時に叩くため、メモリが 2 系統必要だし、ALU も『演算用』と『<code>PC+4</code> 用』と『<code>PC+imm</code> 用』で加算器を 3 個もバラバラに持つ羽目になる。」</div></div>
 <div class="dialogue dialogue-yaruo"><div class="dlg-avatar"><span class="dlg-kaomoji">（　＾ω＾）</span><span class="dlg-name">やる夫</span></div><div class="dlg-bubble">「じゃあ速くするには 2 つのアプローチがあるわけだおな！ 1 つは <strong>長い <code>lw</code> の一本道を 5 つの部屋に輪切りにして流れ作業にする（第 2 章パイプライン）</strong> こと、もう 1 つは <strong>ALU やレジスタなどの部品そのものを物理的に爆速化する（後半の第 9 章）</strong> ことだお！」</div></div>
 <div class="dialogue dialogue-yaranaio"><div class="dlg-avatar"><span class="dlg-kaomoji">（　´_ゝ`）</span><span class="dlg-name">やらない夫</span></div><div class="dlg-bubble">「大正解だ。まずはアーキテクチャの王道として、次の <strong>第 2 章</strong> でこの単一サイクル CPU を <strong>5 段パイプライン</strong> へ改造してスループットを一気に引き上げよう！（演算器や SRAM のトランジスタ実装は、アーキテクチャ全体を見渡したあとで第 9 章でじっくり解剖するぞ。）」</div></div>
-<div id="history-1" class="callout callout-tip"><div class="callout-badge">HISTORY / 小話</div><p class="md-p"><strong>📜 歴史小話：世界初のワンチップ CPU「Intel 4004（1971）」から、RV32I のビット固定美学まで</strong><br>1971 年、日本のビジコン社の電卓プロジェクトをきっかけに、<strong>Ted Hoff・Stan Mazor・Federico Faggin・嶋正利（Masatoshi Shima）</strong> らの手で世界初の商用ワンチップ CPU <strong>Intel 4004</strong> が誕生した（4-bit、わずか <strong>約 2,300 トランジスタ</strong>、クロック <code>740 kHz</code>）。当時のチップは 1 命令に 8 クロック以上かかるマルチサイクル動作で、続く 8080・Z80（嶋正利が設計を主導）・8086 世代でも高価なメモリを節約するため、ビット位置が不規則な可変長命令が詰め込まれた。<br>それから約 40 年──トランジスタが 100 万倍以上に増えた現代の CPU 設計者が辿り着いた結論は、「<strong>多少 <code>imm</code> のビット順がバラバラになっても、<code>rs1 / rs2 / rd</code> と符号ビット <code>inst[31]</code> の位置だけは絶対に動かさない</strong>」という徹底したハードウェア優先の割り切りだった。図 1-1(a) の整然とした縦揃えは、4004 以来半世紀のデコーダ設計の知恵が凝縮された姿なのである。</p></div>
-<hr class="section-divider"><nav class="pager" aria-label="章ナビゲーション"><a class="pager-card pager-prev" href="ch00.html"><span class="pager-dir">← 前のページ</span><span class="pager-title">第0章：そもそも CPU とは何か？ ── 5 大要素と命令実行の仕組み</span></a><a class="pager-card pager-home" href="index.html">📚 表紙・目次</a><a class="pager-card pager-next" href="ch02.html"><span class="pager-dir">次のページ →</span><span class="pager-title">第2章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</span></a></nav>
+<div id="history-1" class="callout callout-tip"><div class="callout-badge">HISTORY / 小話</div><p class="md-p"><strong>📜 歴史小話：世界初のワンチップ CPU「Intel 4004（1971）」から、RV32I のビット固定美学まで</strong><br>1971 年、日本のビジコン社の電卓プロジェクトをきっかけに、<strong>Ted Hoff・Stan Mazor・Federico Faggin・嶋正利（Masatoshi Shima）</strong> らの手で世界初の商用ワンチップ CPU <strong>Intel 4004</strong> が誕生した（4-bit、わずか <strong>約 2,300 トランジスタ</strong>、クロック <code>740 kHz</code>）。当時のチップは 1 命令に 8 クロック以上かかるマルチサイクル動作で、続く 8080・Z80（嶋正利が設計を主導）・8086 世代でも高価なメモリを節約するため、ビット位置が不規則な可変長命令が詰め込まれた。<br>それから約 40 年──トランジスタが 100 万倍以上に増えた現代の CPU 設計者が辿り着いた結論は、「<strong>多少 <code>imm</code> のビット順がバラバラになっても、<code>rs1 / rs2 / rd</code> と符号ビット <code>inst[31]</code> の位置だけは絶対に動かさない</strong>」という徹底したハードウェア優先の割り切りだった。図 1-2(a) の整然とした縦揃えは、4004 以来半世紀のデコーダ設計の知恵が凝縮された姿なのである。</p></div>
+<hr class="section-divider"><nav class="pager" aria-label="章ナビゲーション"><a class="pager-card pager-prev" href="ch00.html"><span class="pager-dir">← 前のページ</span><span class="pager-title">第0章：そもそも CPU とは何か？ ── 5 大要素・組み合わせ回路 vs 順序回路・命令実行の仕組み</span></a><a class="pager-card pager-home" href="index.html">📚 表紙・目次</a><a class="pager-card pager-next" href="ch02.html"><span class="pager-dir">次のページ →</span><span class="pager-title">第2章：5 段パイプライン（IF / ID / EX / MEM / WB）とハザード解決回路</span></a></nav>
     </main>
   </div>
 

@@ -134,6 +134,120 @@ def format_inline_simple(text):
     text = re.sub(r'(?<!\*)\*([^*]+)\*(?!\*)', r'<em>\1</em>', text)
     return text
 
+SV_KEYWORDS = {
+    "module", "endmodule", "input", "output", "inout", "logic", "wire", "reg",
+    "parameter", "localparam", "int", "integer", "signed", "unsigned", "assign",
+    "always_comb", "always_ff", "always_latch", "always", "begin", "end",
+    "if", "else", "unique", "priority", "case", "casez", "casex", "default",
+    "endcase", "for", "genvar", "generate", "endgenerate", "posedge", "negedge",
+    "or", "and", "not", "typedef", "enum", "struct", "packed", "package",
+    "endpackage", "interface", "endinterface", "function", "endfunction", "return",
+}
+C_KEYWORDS = {
+    "if", "else", "for", "while", "return", "int", "unsigned", "char", "void",
+    "size_t", "uint8_t", "uint32_t", "uint64_t", "const", "static", "volatile",
+}
+ASM_OPCODES = {
+    "add", "sub", "addi", "and", "or", "xor", "slt", "sll", "srl", "sra",
+    "lw", "sw", "lb", "sb", "beq", "bne", "blt", "bge", "jal", "jalr",
+    "lui", "auipc", "nop", "ret", "call", "mret", "vsetvl", "vle32.v",
+    "vfmacc.vv", "vse32.v", "lfence",
+}
+
+def highlight_code(code_body, lang):
+    """Build-time zero-dependency syntax highlighter for SystemVerilog, C, and RISC-V ASM."""
+    lang = (lang or "text").lower()
+    if lang in ("systemverilog", "sv", "verilog"):
+        # Tokenize comments, strings, sized/unsized SV literals, system funcs, identifiers, operators
+        tok_re = re.compile(
+            r'(?P<comment>//[^\n]*|/\*[\s\S]*?\*/)'
+            r'|(?P<str>"(?:\\.|[^"\\])*")'
+            r'|(?P<lit>\b\d+\s*\'[sS]?[bBdDhHoO][0-9a-fA-FxXzZ_]+|\'[01xXzZ]\b|\b0x[0-9a-fA-F_]+\b|\b\d+\b)'
+            r'|(?P<sys>\$[A-Za-z_]\w*)'
+            r'|(?P<ident>\b[A-Za-z_]\w*\b)'
+            r'|(?P<op><=|>=|==|!=|&&|\|\||\+=|\|=|[?:~^&|<>])'
+        )
+        prev_kw = ""
+        out = []
+        pos = 0
+        for m in tok_re.finditer(code_body):
+            if m.start() > pos:
+                out.append(html.escape(code_body[pos:m.start()]))
+            kind = m.lastgroup
+            val = m.group(0)
+            esc = html.escape(val)
+            if kind == "comment":
+                out.append(f'<span class="tok-cmt">{esc}</span>')
+            elif kind == "str":
+                out.append(f'<span class="tok-str">{esc}</span>')
+            elif kind == "lit":
+                out.append(f'<span class="tok-num">{esc}</span>')
+            elif kind == "sys":
+                out.append(f'<span class="tok-sys">{esc}</span>')
+            elif kind == "op":
+                out.append(f'<span class="tok-op">{esc}</span>')
+            elif kind == "ident":
+                if prev_kw == "module":
+                    out.append(f'<span class="tok-mod">{esc}</span>')
+                elif val in SV_KEYWORDS:
+                    out.append(f'<span class="tok-kw">{esc}</span>')
+                elif val.isupper() and len(val) >= 2:
+                    out.append(f'<span class="tok-const">{esc}</span>')
+                else:
+                    out.append(esc)
+                prev_kw = val
+            else:
+                out.append(esc)
+            pos = m.end()
+        if pos < len(code_body):
+            out.append(html.escape(code_body[pos:]))
+        return "".join(out)
+
+    if lang == "c":
+        tok_re = re.compile(
+            r'(?P<comment>//[^\n]*|/\*[\s\S]*?\*/)'
+            r'|(?P<num>\b0x[0-9a-fA-F]+\b|\b\d+\b)'
+            r'|(?P<ident>\b[A-Za-z_]\w*\b)'
+        )
+        out, pos = [], 0
+        for m in tok_re.finditer(code_body):
+            if m.start() > pos:
+                out.append(html.escape(code_body[pos:m.start()]))
+            k, v = m.lastgroup, html.escape(m.group(0))
+            if k == "comment": out.append(f'<span class="tok-cmt">{v}</span>')
+            elif k == "num": out.append(f'<span class="tok-num">{v}</span>')
+            elif k == "ident" and m.group(0) in C_KEYWORDS: out.append(f'<span class="tok-kw">{v}</span>')
+            else: out.append(v)
+            pos = m.end()
+        if pos < len(code_body): out.append(html.escape(code_body[pos:]))
+        return "".join(out)
+
+    if lang in ("asm", "text"):
+        # Highlight RISC-V assembly snippets cleanly (comments #, opcodes, x0-x31 / p0-p99 regs)
+        if re.search(r'\b(add|sub|addi|lw|sw|beq|and|or)\s+[xp]\d+', code_body):
+            tok_re = re.compile(
+                r'(?P<comment>#[^\n]*)'
+                r'|(?P<reg>\b[xp]\d+\b)'
+                r'|(?P<op>\b[a-z][a-z0-9.]*\b)'
+                r'|(?P<num>\b\d+\b)'
+            )
+            out, pos = [], 0
+            for m in tok_re.finditer(code_body):
+                if m.start() > pos:
+                    out.append(html.escape(code_body[pos:m.start()]))
+                k, raw_v = m.lastgroup, m.group(0)
+                v = html.escape(raw_v)
+                if k == "comment": out.append(f'<span class="tok-cmt">{v}</span>')
+                elif k == "reg": out.append(f'<span class="tok-sys">{v}</span>')
+                elif k == "op" and raw_v in ASM_OPCODES: out.append(f'<span class="tok-kw">{v}</span>')
+                elif k == "num": out.append(f'<span class="tok-num">{v}</span>')
+                else: out.append(v)
+                pos = m.end()
+            if pos < len(code_body): out.append(html.escape(code_body[pos:]))
+            return "".join(out)
+
+    return html.escape(code_body)
+
 def parse_markdown(md):
     lines = md.splitlines()
     out = []
@@ -210,7 +324,19 @@ def parse_markdown(md):
             if lang == "mermaid":
                 out.append(f'<div class="mermaid-card"><div class="mermaid">\n{html.escape(code_body)}\n</div></div>')
             else:
-                out.append(f'<pre class="diagram-pre"><code class="lang-{lang or "text"}">{html.escape(code_body)}</code></pre>')
+                lang_label_map = {
+                    "systemverilog": "SystemVerilog (合成可能 RTL)",
+                    "sv": "SystemVerilog",
+                    "verilog": "Verilog",
+                    "c": "C",
+                    "asm": "RISC-V Assembly",
+                }
+                badge_lbl = lang_label_map.get(lang, "")
+                if not badge_lbl and re.search(r'\b(add|sub|addi|lw|sw|beq|and|or)\s+[xp]\d+', code_body):
+                    badge_lbl = "RISC-V Assembly"
+                hdr_html = f'<div class="code-hdr"><span class="code-lang">{html.escape(badge_lbl)}</span></div>' if badge_lbl else ""
+                hl_html = highlight_code(code_body, lang)
+                out.append(f'<div class="code-block">{hdr_html}<pre class="diagram-pre"><code class="lang-{lang or "text"}">{hl_html}</code></pre></div>')
             continue
 
         if stripped.startswith("$$"):
@@ -775,12 +901,35 @@ SHARED_CSS = """
     [data-theme="dark"] .callout-tip { background: #042f2e; border-left-color: #2dd4bf; }
     [data-theme="dark"] .callout-tip .callout-badge { color: #5eead4; }
 
+    .code-block {
+      margin: 16px 0; border-radius: 10px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid #1e293b;
+      box-shadow: 0 3px 14px rgba(2, 6, 23, 0.16);
+    }
+    .code-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 14px; background: #1e293b; border-bottom: 1px solid #334155;
+    }
+    .code-lang {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      color: #93c5fd; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
     .diagram-pre {
       background: var(--code-bg); color: var(--code-fg);
-      padding: 16px 18px; border-radius: 10px; overflow-x: auto;
-      font-size: 12.5px; line-height: 1.5; margin: 16px 0;
+      padding: 15px 18px; border-radius: 10px; overflow-x: auto;
+      font-size: 13px; line-height: 1.58; margin: 0;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+    .code-block .diagram-pre { border-radius: 0; }
     .diagram-pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .tok-kw    { color: #c084fc; font-weight: 700; }
+    .tok-mod   { color: #34d399; font-weight: 700; }
+    .tok-num   { color: #fbbf24; }
+    .tok-sys   { color: #38bdf8; font-weight: 600; }
+    .tok-const { color: #f472b6; }
+    .tok-str   { color: #a3e635; }
+    .tok-op    { color: #67e8f9; }
+    .tok-cmt   { color: #94a3b8; font-style: italic; }
     .mermaid-card {
       background: #ffffff; border: 1px solid var(--border);
       border-radius: 12px; padding: 18px; margin: 20px 0; overflow-x: auto; text-align: center;
@@ -1218,6 +1367,12 @@ def main():
             parts.append(f'<a class="{cls}" href="{fn}">{html.escape(lbl)}</a>')
         parts.append('<hr class="sidebar-sep">')
         parts.append('<a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>')
+        parts.append('<hr class="sidebar-sep">')
+        parts.append('<div class="sidebar-title">Series / 姉妹編（全4冊）</div>')
+        parts.append('<a class="toc-link" href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】↗</a>')
+        parts.append('<a class="toc-link" href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】↗</a>')
+        parts.append('<a class="toc-link" href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】↗</a>')
+        parts.append('<a class="toc-link" href="https://kentaroy47.github.io/">← kentaroy47.github.io</a>')
         return "\n".join(parts)
 
     pages_raw = {}
@@ -1254,6 +1409,10 @@ def main():
       <a class="btn" href="ch08.html">⚡ 第 8 章（STA・配線 RC・RTL 実装編）へ</a>
       <a class="btn" href="appendix.html">📊 全世代比較表 ＆ 卒業ドリル（20問）</a>
       <a class="btn" href="all.html">📄 全章 1 ページで開く（Ctrl+F 検索）</a>
+    </div>
+    <div class="callout callout-note" style="margin-top:16px">
+      <div class="callout-badge">SERIES / やる夫ハードウェア回路シリーズ（全4冊）</div>
+      <p class="md-p">姉妹編の <a href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】</a>・<a href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】</a>・<a href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】</a> もあわせてどうぞ！</p>
     </div>
     """
 
@@ -1320,6 +1479,14 @@ def main():
     ]
     for sid, t in all_toc:
         all_sidebar_parts.append(f'<a class="toc-link" href="#{sid}">{html.escape(t)}</a>')
+    all_sidebar_parts.extend([
+        '<hr class="sidebar-sep">',
+        '<div class="sidebar-title">Series / 姉妹編（全4冊）</div>',
+        '<a class="toc-link" href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】↗</a>',
+        '<a class="toc-link" href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】↗</a>',
+        '<a class="toc-link" href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】↗</a>',
+        '<a class="toc-link" href="https://kentaroy47.github.io/">← kentaroy47.github.io</a>',
+    ])
     pages_raw["all.html"] = build_shell(
         "全章まとめ表示", "\n".join(all_sidebar_parts), all_body, "all.html",
         include_mermaid=True, include_demos=bool(all_demos), body_class="all-page"
