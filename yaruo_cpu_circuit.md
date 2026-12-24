@@ -127,8 +127,64 @@ $$t_{\text{wire}} \approx 0.5\, r c L^2$$
 「うわっ、長さ $L$ の **2 乗** だお！？ 配線が 2 倍長くなったら遅さが 4 倍、10 倍長くなったら 100 倍になるのかお！？」
 
 `（　´_ゝ`）` やらない夫
-「その通り。しかもトランジスタを微細化するとゲート自体はどんどん速くなるのに、配線は細くなって抵抗 $r$ が跳ね上がり、隣の線との間隔も狭くなって容量 $c$ も減らない。今や CPU の遅さは **『トランジスタの遅さ』より『配線 $RC$ の遅さ』** で決まる場面が山ほどある。
-だから長い配線には、途中にインバータやバッファを等間隔で差し込む **リピータ挿入（Repeater Insertion）** を行って、区間を小分けにすることで遅延を $O(L^2)$ から線形 $O(L)$ に抑え込むんだ。」
+「その通り。しかもトランジスタを微細化するとゲート自体はどんどん速くなるのに、配線は細くなって抵抗 $r$ が跳ね上がり、隣の線との間隔も狭くなって容量 $c$ も減らない。今や CPU の遅さは **『トランジスタの遅さ』より『配線 $RC$ の遅さ』** で決まる場面が山ほどあるんだ。
+せっかくなので、ここは回路屋なら絶対に押さえておきたい **3 つの物理モデル（桜井の $\alpha$ 乗則・Horowitz / 桜井の分布 $RC$ 線路モデル・$\tau$ スケーリング則）** まで一歩踏み込んで見ておこう！」
+
+#### 深掘り①：トランジスタの遅さ ── 桜井の $\alpha$ 乗則（Sakurai $\alpha$-Power Law, 1990）
+
+`川 ﾟ -ﾟ)` 長門
+「古典的な長チャネル MOSFET では電流が $I_{DS} \propto (V_{DD} - V_{th})^2$ の 2 乗則に従うが、微細化でチャネル内の電子が上限速度に張り付く **速度飽和（Velocity Saturation）** が起きると、電流は 2 乗より鈍い **$\alpha$ 乗則**（長チャネル $\alpha = 2$、短チャネル先端 CMOS で実効 $\alpha \approx 1.1\text{–}1.3$）へ移行する（**桜井貴康・Newton, JSSC 1990**）。」
+
+$$I_{D0} = P_c \frac{W}{L}(V_{DD} - V_{th})^\alpha, \qquad t_{pd} \approx \left(\frac{1}{2} - \frac{1 - v_T}{1 + \alpha}\right) t_T + \frac{C_L V_{DD}}{2 I_{D0}} \quad \left(v_T = \frac{V_{th}}{V_{DD}}\right)$$
+
+`（　´_ゝ`）` やらない夫
+「この式のポイントは 2 つだ。① 右の項はゲート自身の遅延で、第 10 章の電力壁で $V_{DD}$ がしきい値 $V_{th}$ に近づくと分母 $(V_{DD}-V_{th})^\alpha$ が潰れて急激に遅くなる。② 左の項には **入力波形のなまり時間（スルー：$t_T$）** が掛かっている──つまり、**手前の $RC$ 配線で信号の立ち上がりが鈍ると、配線自体の遅延だけでなく受け取り側ゲートの遅延まで道連れで悪化する** んだ！」
+
+#### 深掘り②：分布 $RC$ 配線と Horowitz / 桜井のライン遅延・最適リピータ挿入
+
+`（　＾ω＾）` やる夫
+「さっきの $0.5\,rcL^2$ は Elmore 遅延だったけど、実際の 50% 遅れやリピータの最適間隔もちゃんと式で出せるのかお？」
+
+`川 ﾟ -ﾟ)` 長門
+「オンチップ信号線のほとんどは抵抗がインダクタンスを圧倒する（$R_w \gg \omega L_w$）ため、電圧波形は 1 次元拡散方程式 $\frac{\partial V}{\partial t} = \frac{1}{rc}\frac{\partial^2 V}{\partial x^2}$ に従う。ドライバ抵抗 $R_d$、配線全抵抗 $R_w = rL$、配線全容量 $C_w = cL$、負荷容量 $C_L$ に対する **50% 伝播遅延** は、集中定数（係数 $0.69 = \ln 2$）と純粋分布 $RC$ 線路（係数 $0.38$）を組み合わせた閉形式で高精度に表せる（**桜井 1983/1993**）。」
+
+$$t_{50\%} \approx \mathbf{0.38}\, R_w C_w + 0.69\,(R_d C_w + R_w C_L + R_d C_L)$$
+
+`（　´_ゝ`）` やらない夫
+「さらに **Rubinstein・Penfield・Horowitz（TCAD 1983）** はこれを枝分かれした $RC$ ツリー網へ一般化して現代 STA ツールの遅延解析の土台を作り、**Horowitz（1984）** は配線スルーによる次段ゲート遅延増まで定式化した。
+そして長い配線の $O(L^2)$ 地獄を断ち切るのが、途中にサイズ比 $h$ 倍のインバータ（最小インバータ抵抗 $R_0$・総容量 $C_0$）を間隔 $\ell$ で差し込む **リピータ挿入（Repeater Insertion）** だ（**Bakoglu 1990 / Ho・Mai・Horowitz 2001**）。」
+
+$$\ell_{\text{opt}} \approx \sqrt{\frac{2\, R_0 C_0}{r c}}, \qquad h_{\text{opt}} = \sqrt{\frac{R_0 c}{r C_{\text{gate}}}}, \qquad t_{\text{opt}}(L) \approx 2.5\, L \sqrt{R_0 C_0 \cdot r c}$$
+
+`（ ﾟдﾟ）` やる夫
+「おおっ！ 最適間隔 $\ell_{\text{opt}}$ でリピータを挟めば、遅延が $L^2$ から **長さ $L$ に比例する線形 $O(L)$** へ激減するのかお！」
+
+`（　´_ゝ`）` やらない夫
+「ちなみに実設計の極意として、Horowitz らは **『最適点付近の遅延カーブは底がすごく平ら』** だと示している。リピータのサイズを $h_{\text{opt}}$ の半分ほどに小さくし間隔も広げれば、遅延悪化はたった 5〜10% で済むのに、リピータの面積と電力は 40〜50% も節約できるんだぞ。」
+
+#### 深掘り③：$\tau$ スケーリング則 ── 微細化するほど配線がゲートを引き離す残酷な数式
+
+`ﾘ*´∀｀)` ハルヒ
+「ちょっと待って！ リピータを入れれば線形 $O(L)$ に直るなら、微細化しても配線問題って解決したんじゃないの？」
+
+`川 ﾟ -ﾟ)` 長門
+「それが解決しない。寸法を $1/S$ 倍（$S > 1$）に微細化したときの **時定数 $\tau$ スケーリング** を比較する（**Ho, Mai & Horowitz, *"The Future of Wires"*, Proc. IEEE 2001**）。」
+
+- **トランジスタ固有遅延 $\tau_{\text{gate}}$（FO4 の基準）**：ゲート容量 $C_g \propto 1/S$、最小幅オン抵抗 $R_{\text{on}} \approx 1$ より **$\tau_{\text{gate}} = R_{\text{on}} C_g \propto 1/S$**（世代ごとに速くなる）。
+- **微細配線の単位長 $rc$**：幅 $w$・厚さ $h$ がともに $1/S$ に細ると単位長抵抗 **$r = \rho/(wh) \propto S^2$**（さらに幅 20 nm 級以下では銅の電子散乱で実効抵抗率 $\rho_{\text{eff}}$ が急騰し、実際は $S^{2.3\text{–}2.8}$ 以上で悪化！）。一方、単位長容量 $c$ は隣線との側壁結合容量 $c_{\text{lat}} \propto h/s$ が残るため **ほぼ一定（$\propto 1$）**。ゆえに **$rc \propto S^2$** で悪化する！
+
+| 対象 | 長さ $L$ の変化 | 絶対遅延 $\tau$ [sec] | ゲート遅延比 $\tau / \tau_{\text{gate}}$ [FO4] | 物理的な帰結 |
+| :--- | :---: | :---: | :---: | :--- |
+| **トランジスタ（$\tau_{\text{gate}}$ / FO4）** | $1/S$ | **$1/S$（高速化）** | $1$（基準） | 微細化の恩恵を直接受ける |
+| **局所配線（Local Wire）** | $1/S$ | $S^2 \cdot (1/S)^2 = 1$（一定） | **$S$ 倍悪化** | 秒数は一定でもゲート比では遅くなる |
+| **固定長・大域配線（リピータ無し）** | $1$ | **$S^2$ 倍悪化** | **$S^3$ 倍悪化** | 2 倍微細化するだけで FO4 比 **8 倍** 悪化！ |
+| **固定長配線（最適リピータ有り）** | $1$ | $\sqrt{\frac{1}{S}\cdot S^2} = \mathbf{\sqrt{S}}$ 倍悪化 | **$S^{1.5}$ 倍悪化** | 線形化しても FO4/mm は世代ごとに必ず悪化！ |
+
+`（；＾ω＾）` やる夫
+「うわあああ……！！ 最適リピータを入れて $S^3$ を $S^{1.5}$ まで食い止めても、**1 クロック（15〜20 FO4）で信号が届く物理距離は微細化するたびにどんどん狭くなる** のかお……！」
+
+`（　´_ゝ`）` やらない夫
+「まさにその $\tau$ スケーリングの壁こそが、このあと第 5 章のスキッドバッファ、第 7 章のクラスタ分割 OoO、第 9 章の隣同士しか繋がないシストリックアレイ、そして第 10 章のマルチコア＆チップレットや裏面電源供給（BSPDN）へと CPU 設計全体を強制進化させた黒幕なんだぞ！」
 
 ![Chapter 0: STA Setup/Hold Timeline, FO4 Gate Delay, and Wire RC](images/cpu_ch0_sta_fo4.png)
 *図 0-1【第 0 章 基礎図解】：(a) Launch FF → 組み合わせ論理 → Capture FF のタイムチャートと Setup 制約（遅すぎ禁止）・Hold 制約（早すぎ禁止：クロック周期 $T_{\text{clk}}$ に無関係）の成立条件、(b) CPU 設計の共通物差し 1 FO4（インバータ 1 個が同サイズ 4 個を駆動する遅延）と 15〜20 FO4 の 1 サイクル予算配分、(c) 配線 $RC$ による $O(L^2)$ 遅延の悪化とリピータ挿入による線形化。*
@@ -2064,9 +2120,12 @@ $$Y \approx e^{-D_0 A}$$
    - H. T. Kung & C. E. Leiserson, *"Systolic Arrays (for VLSI)"*, **Sparse Matrix Proceedings 1978**, SIAM, pp. 256–282, 1979（シストリックアレイの原典）.
    - J. E. Smith, *"A Study of Branch Prediction Strategies"*, **Proc. 8th International Symposium on Computer Architecture (ISCA)**, pp. 135–148, May 1981（2-bit 飽和カウンタ分岐予測の原典）.
    - D. Kroft, *"Lockup-Free Instruction Fetch/Prefetch Cache Organization"*, **Proc. 8th ISCA**, pp. 81–87, May 1981（MSHR・ノンブロッキングキャッシュの原典）.
+   - J. Rubinstein, P. Penfield, Jr. & M. A. Horowitz, *"Signal Delay in RC Tree Networks"*, **IEEE Transactions on Computer-Aided Design (TCAD)**, Vol. CAD-2, No. 3, pp. 202–211, July 1983（RC ツリー網の遅延バウンドと STA 解析基盤の原典）.
+   - T. Sakurai, *"Approximation of Wiring Delay in MOSFET LSI"*, **IEEE Journal of Solid-State Circuits (JSSC)**, Vol. SC-18, No. 4, pp. 418–426, Aug. 1983 ＆ T. Sakurai & A. R. Newton, *"Alpha-Power Law MOSFET Model and Its Applications to CMOS Inverter Delay and Other Formulas"*, **IEEE JSSC**, Vol. 25, No. 2, pp. 584–594, Apr. 1990（分布 RC 配線 50% 遅延閉形式および短チャネル $\alpha$ 乗則遅延モデルの原典）.
    - M. S. Papamarcos & J. H. Patel, *"A Low-Overhead Coherence Solution for Multiprocessors with Private Cache Memories"*, **Proc. 11th ISCA**, pp. 348–354, June 1984（MESI キャッシュコヒーレンシ／Illinois プロトコルの原典）.
    - T.-Y. Yeh & Y. N. Patt, *"Two-Level Adaptive Training Branch Prediction"*, **Proc. 24th MICRO**, pp. 51–61, Nov. 1991（2 レベル分岐履歴予測器の原典）.
    - R. E. Kessler, *"The Alpha 21264 Microprocessor"*, **IEEE Micro**, Vol. 19, No. 2, pp. 24–36, Mar.–Apr. 1999（PRF ベース OoO・2 クラスタ実行・トーナメント分岐予測の金字塔）.
+   - R. Ho, K. W. Mai & M. A. Horowitz, *"The Future of Wires"*, **Proceedings of the IEEE**, Vol. 89, No. 4, pp. 490–504, Apr. 2001（ゲート FO4 対 配線 RC の $\tau$ スケーリング則と最適リピータ設計の古典）.
    - A. Seznec & P. Michaud, *"A Case for (Partially) TAgged GEometric History Length Branch Prediction"*, **Journal of Instruction-Level Parallelism (JILP)**, Vol. 8, Feb. 2006（現代最強 TAGE 分岐予測器の原典）.
    - M. Horowitz, *"1.1 Computing's Energy Problem (and What We Can Do About It)"*, **IEEE ISSCC Digest of Technical Papers**, pp. 10–14, Feb. 2014（CMOS 演算 vs 制御・SRAM・DRAM エネルギー比較の原典）.
    - N. P. Jouppi et al. (Google), *"In-Datacenter Performance Analysis of a Tensor Processing Unit"*, **Proc. 44th ISCA**, pp. 1–12, June 2017（TPU 256×256 シストリックアレイの原典）.
