@@ -1368,7 +1368,8 @@ def main():
         parts.append('<hr class="sidebar-sep">')
         parts.append('<a class="toc-link" href="all.html">📄 全章まとめ表示（検索用）</a>')
         parts.append('<hr class="sidebar-sep">')
-        parts.append('<div class="sidebar-title">Series / 姉妹編（全4冊）</div>')
+        parts.append('<div class="sidebar-title">Series / 姉妹編（全5冊）</div>')
+        parts.append('<a class="toc-link" href="https://keio-csg.github.io/zundamon-analog/" target="_blank" rel="noopener">🎛️ ずんだもんと学ぶアナログ回路 ↗</a>')
         parts.append('<a class="toc-link" href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】↗</a>')
         parts.append('<a class="toc-link" href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】↗</a>')
         parts.append('<a class="toc-link" href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】↗</a>')
@@ -1411,8 +1412,8 @@ def main():
       <a class="btn" href="all.html">📄 全章 1 ページで開く（Ctrl+F 検索）</a>
     </div>
     <div class="callout callout-note" style="margin-top:16px">
-      <div class="callout-badge">SERIES / やる夫ハードウェア回路シリーズ（全4冊）</div>
-      <p class="md-p">姉妹編の <a href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】</a>・<a href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】</a>・<a href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】</a> もあわせてどうぞ！</p>
+      <div class="callout-badge">SERIES / 回路教科書シリーズ（全5冊）</div>
+      <p class="md-p">姉妹編の <a href="https://keio-csg.github.io/zundamon-analog/" target="_blank" rel="noopener">🎛️ ずんだもんと学ぶアナログ回路</a>・<a href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】</a>・<a href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】</a>・<a href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】</a> もあわせてどうぞ！</p>
     </div>
     """
 
@@ -1481,7 +1482,8 @@ def main():
         all_sidebar_parts.append(f'<a class="toc-link" href="#{sid}">{html.escape(t)}</a>')
     all_sidebar_parts.extend([
         '<hr class="sidebar-sep">',
-        '<div class="sidebar-title">Series / 姉妹編（全4冊）</div>',
+        '<div class="sidebar-title">Series / 姉妹編（全5冊）</div>',
+        '<a class="toc-link" href="https://keio-csg.github.io/zundamon-analog/" target="_blank" rel="noopener">🎛️ ずんだもんと学ぶアナログ回路 ↗</a>',
         '<a class="toc-link" href="https://kentaroy47.github.io/yaruo-highspeedio/" target="_blank" rel="noopener">⚡ 高速メモリ I/O 編【全10章】↗</a>',
         '<a class="toc-link" href="https://kentaroy47.github.io/yaruo-dl-accelerator/" target="_blank" rel="noopener">🤖 DL アクセラレータ編【全10章】↗</a>',
         '<a class="toc-link" href="https://kentaroy47.github.io/thermodynamic-computing/" target="_blank" rel="noopener">🌡️ Thermodynamic Computing 編【全8章】↗</a>',
