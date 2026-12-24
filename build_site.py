@@ -1220,7 +1220,7 @@ def build_shell(page_title, sidebar_html, main_html, active_file, include_mermai
     <div class="topbar-left">
       <button id="menu-toggle" class="btn">☰ 目次</button>
       <a class="brand-link" href="index.html">
-        <span class="brand">やる夫で学ぶ CPU 回路【全10章】</span>
+        <span class="brand">やる夫で学ぶ CPU 回路【全11章】</span>
       </a>
     </div>
     <div class="topbar-actions">
